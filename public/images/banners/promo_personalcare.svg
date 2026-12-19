@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+  <defs>
+    <linearGradient id="p5bg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#e3f4ec"/>
+      <stop offset="55%" stop-color="#f7fffb"/>
+      <stop offset="100%" stop-color="#d2eee0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" rx="16" fill="url(#p5bg)"/>
+  <circle cx="1040" cy="160" r="140" fill="#019147" opacity="0.1"/>
+  <circle cx="1140" cy="90" r="70" fill="#d52e28" opacity="0.08"/>
+  <text x="84" y="130" font-family="Red Hat Display, Georgia, serif" font-size="40" font-weight="800" fill="#016b35">A perfect blend of style,</text>
+  <text x="84" y="182" font-family="Red Hat Display, Georgia, serif" font-size="40" font-weight="800" fill="#016b35">Comfort, &amp; functionality</text>
+  <text x="84" y="224" font-family="Red Hat Display, Arial, sans-serif" font-size="20" font-weight="600" fill="#3a5244">Personal Care, Hair Oils, Serums &amp; Daily Grooming Essentials</text>
+  <rect x="84" y="246" width="150" height="42" rx="8" fill="#019147"/>
+  <text x="159" y="273" text-anchor="middle" font-family="Red Hat Display, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">Shop Now</text>
+  <text x="980" y="195" text-anchor="middle" font-family="Segoe UI Emoji, Arial, sans-serif" font-size="115">🧴✨🌿</text>
+</svg>

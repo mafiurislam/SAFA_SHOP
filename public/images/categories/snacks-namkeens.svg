@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+  <defs>
+    <linearGradient id="g_snacks-namkeens" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fee2e2"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="320" rx="24" fill="url(#g_snacks-namkeens)"/>
+  <circle cx="160" cy="138" r="78" fill="#ffffff" opacity="0.88"/>
+  <circle cx="160" cy="138" r="66" fill="#fee2e2" opacity="0.18"/>
+  <rect x="118" y="96" width="84" height="84" rx="20" fill="#ffffff" stroke="#dc2626" stroke-width="3"/>
+  <text x="160" y="150" text-anchor="middle" font-family="Segoe UI Emoji, Apple Color Emoji, Arial, sans-serif" font-size="48">🍪</text>
+  <rect x="26" y="236" width="268" height="46" rx="23" fill="#ffffff" opacity="0.94"/>
+  <text x="160" y="265" text-anchor="middle" font-family="Red Hat Display, Arial, sans-serif" font-size="18" font-weight="700" fill="#1d2b24">Snacks &amp; Namkeens</text>
+</svg>

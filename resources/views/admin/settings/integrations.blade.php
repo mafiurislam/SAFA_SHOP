@@ -1,0 +1,161 @@
+@extends('admin.layouts.app')
+
+@section('title', 'Payment Gateways & Shiprocket')
+@section('page_title', 'Payment Methods & Delivery Partner Setup')
+
+@section('content')
+<form method="POST" action="{{ route('admin.integrations.update') }}" enctype="multipart/form-data">
+    @csrf
+
+    <div class="row g-4">
+        <!-- 1. Cash on Delivery -->
+        <div class="col-lg-6">
+            <div class="adm-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-success">Cash on Delivery (COD)</h5>
+                        <div class="small text-muted">Toggle ON/OFF to show or hide Cash on Delivery on website checkout.</div>
+                    </div>
+                    <span class="badge bg-{{ ($settings['cod_enabled'] ?? '1') === '1' ? 'success' : 'secondary' }} fs-6">
+                        {{ ($settings['cod_enabled'] ?? '1') === '1' ? 'ACTIVE' : 'OFF' }}
+                    </span>
+                </div>
+
+                <div class="form-check form-switch d-flex align-items-center gap-2 p-3 bg-success-subtle rounded-3">
+                    <input class="form-check-input ms-0 flex-shrink-0" type="checkbox" name="cod_enabled" value="1" id="codToggle" {{ ($settings['cod_enabled'] ?? '1') === '1' ? 'checked' : '' }}>
+                    <label class="form-check-label fw-bold text-success mb-0" for="codToggle">Enable Cash on Delivery (COD)</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. QR Code / UPI Direct Payment -->
+        <div class="col-lg-6">
+            <div class="adm-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">QR Code / UPI Direct Pay</h5>
+                        <div class="small text-muted">Upload your QR code &amp; UPI ID. Customers can scan QR or auto-open PhonePe, Google Pay, Paytm on mobile.</div>
+                    </div>
+                    <span class="badge bg-{{ ($settings['qr_enabled'] ?? '0') === '1' ? 'success' : 'secondary' }} fs-6">
+                        {{ ($settings['qr_enabled'] ?? '0') === '1' ? 'ACTIVE' : 'OFF' }}
+                    </span>
+                </div>
+
+                <div class="form-check form-switch d-flex align-items-center gap-2 mb-3 p-3 bg-light rounded-3">
+                    <input class="form-check-input ms-0 flex-shrink-0" type="checkbox" name="qr_enabled" value="1" id="qrToggle" {{ ($settings['qr_enabled'] ?? '0') === '1' ? 'checked' : '' }}>
+                    <label class="form-check-label fw-bold mb-0" for="qrToggle">Enable QR Code / UPI Payment</label>
+                </div>
+
+                <div class="row g-3 align-items-center">
+                    <div class="col-md-8">
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Upload Payment QR Code Image</label>
+                            <input type="file" name="qr_image_file" id="qrFileInput" class="form-control form-control-sm" accept="image/*" onchange="document.getElementById('qrToggle').checked = true;">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Merchant UPI ID (For Auto-Open PhonePe / GPay / Paytm)</label>
+                            <input type="text" name="upi_id" value="{{ $settings['upi_id'] ?? '' }}" class="form-control form-control-sm" placeholder="e.g. 8421150928@ybl or shop@okaxis">
+                        </div>
+                        <div>
+                            <label class="form-label small fw-bold">Payee / Shop Name</label>
+                            <input type="text" name="upi_payee_name" value="{{ $settings['upi_payee_name'] ?? ($settings['store_name'] ?? 'Safa Shop') }}" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        @if(!empty($settings['qr_image_path']))
+                            <div class="border rounded-3 p-2 bg-white">
+                                <img src="{{ $settings['qr_image_path'] }}" alt="Payment QR" class="img-fluid" style="max-height:135px; object-fit:contain;">
+                                <div class="small text-success fw-semibold mt-1">Uploaded QR</div>
+                            </div>
+                        @else
+                            <div class="border rounded-3 p-3 bg-light text-muted small">No QR uploaded yet</div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Razorpay Online Payment -->
+        <div class="col-lg-6">
+            <div class="adm-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-primary">Razorpay Online Payment</h5>
+                        <div class="small text-muted">Toggle ON/OFF and add your Razorpay API keys for UPI / Cards / Netbanking.</div>
+                    </div>
+                    <span class="badge bg-{{ ($settings['razorpay_enabled'] ?? '0') === '1' ? 'success' : 'secondary' }} fs-6">
+                        {{ ($settings['razorpay_enabled'] ?? '0') === '1' ? 'ACTIVE' : 'OFF' }}
+                    </span>
+                </div>
+
+                <div class="form-check form-switch d-flex align-items-center gap-2 mb-3 p-3 bg-light rounded-3">
+                    <input class="form-check-input ms-0 flex-shrink-0" type="checkbox" name="razorpay_enabled" value="1" id="rpToggle" {{ ($settings['razorpay_enabled'] ?? '0') === '1' ? 'checked' : '' }}>
+                    <label class="form-check-label fw-bold mb-0" for="rpToggle">Enable Razorpay Checkout</label>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Razorpay Key ID</label>
+                    <input type="text" name="razorpay_key_id" value="{{ $settings['razorpay_key_id'] ?? '' }}" class="form-control" placeholder="rzp_live_xxxxxxxxxxxx or rzp_test_xxxxxxxxxxxx">
+                </div>
+
+                <div>
+                    <label class="form-label small fw-bold">Razorpay Key Secret</label>
+                    <input type="password" name="razorpay_key_secret" value="{{ $settings['razorpay_key_secret'] ?? '' }}" class="form-control" placeholder="Enter your Razorpay Key Secret">
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Shiprocket Delivery Partner -->
+        <div class="col-lg-6">
+            <div class="adm-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-info">Shiprocket Delivery Partner</h5>
+                        <div class="small text-muted">Connect your Shiprocket API account to push orders &amp; generate shipments in 1 click.</div>
+                    </div>
+                    <span class="badge bg-{{ ($settings['shiprocket_enabled'] ?? '0') === '1' ? 'success' : 'secondary' }} fs-6">
+                        {{ ($settings['shiprocket_enabled'] ?? '0') === '1' ? 'ACTIVE' : 'OFF' }}
+                    </span>
+                </div>
+
+                <div class="form-check form-switch d-flex align-items-center gap-2 mb-3 p-3 bg-light rounded-3">
+                    <input class="form-check-input ms-0 flex-shrink-0" type="checkbox" name="shiprocket_enabled" value="1" id="srToggle" {{ ($settings['shiprocket_enabled'] ?? '0') === '1' ? 'checked' : '' }}>
+                    <label class="form-check-label fw-bold mb-0" for="srToggle">Enable Shiprocket Integration</label>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Shiprocket API Email</label>
+                    <input type="email" name="shiprocket_email" value="{{ $settings['shiprocket_email'] ?? '' }}" class="form-control" placeholder="api@yourcompany.com">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Shiprocket API Password</label>
+                    <input type="password" name="shiprocket_password" value="{{ $settings['shiprocket_password'] ?? '' }}" class="form-control" placeholder="Enter Shiprocket API user password">
+                </div>
+
+                <div>
+                    <label class="form-label small fw-bold">Pickup Location Name (as in Shiprocket)</label>
+                    <input type="text" name="shiprocket_pickup_location" value="{{ $settings['shiprocket_pickup_location'] ?? 'Primary' }}" class="form-control" placeholder="Primary">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 d-flex flex-wrap gap-3">
+        <button type="submit" class="btn btn-success px-5 py-2 fw-bold fs-6 shadow-sm">
+            Save Payment &amp; Integration Settings
+        </button>
+    </div>
+</form>
+
+<div class="d-flex flex-wrap gap-2 mt-3">
+    <form method="POST" action="{{ route('admin.integrations.test_razorpay') }}">
+        @csrf
+        <button type="submit" class="btn btn-outline-primary btn-sm fw-semibold">Verify Razorpay Keys</button>
+    </form>
+    <form method="POST" action="{{ route('admin.integrations.test_shiprocket') }}">
+        @csrf
+        <button type="submit" class="btn btn-outline-info btn-sm fw-semibold text-dark">Test Shiprocket Connection</button>
+    </form>
+</div>
+@endsection

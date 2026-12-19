@@ -1,0 +1,15 @@
+{
+  "name": "Safa Shop",
+  "short_name": "Safa Shop",
+  "start_url": "/home",
+  "display": "standalone",
+  "background_color": "#f7fffb",
+  "theme_color": "#019147",
+  "icons": [
+    {
+      "src": "/images/store/safa_logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
