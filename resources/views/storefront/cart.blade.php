@@ -7,9 +7,9 @@
 @section('hide_floating', true)
 
 @section('content')
-<div class="container py-5">
-    <div class="bg-white border rounded-2 p-4 mx-auto" style="max-width:1080px;">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container py-3 py-md-5">
+    <div class="bg-white border rounded-3 p-3 p-md-4 mx-auto shadow-sm" style="max-width:1080px;">
+        <div class="d-flex justify-content-between align-items-center mb-3 mb-md-4">
             <h4 class="fw-bold mb-0">
                 Cart <span class="text-muted fw-normal fs-5">(<span id="cartPageItemCount">{{ $summary['item_count'] }}</span>)</span>
             </h4>
@@ -29,58 +29,63 @@
                 <a href="{{ route('home') }}" class="btn btn-success px-4 py-2 fw-semibold">Continue Shopping</a>
             </div>
         @else
-            <div class="border rounded-2 p-3 mb-4" id="cartItemsContainer">
+            <div class="border rounded-3 overflow-hidden mb-3 mb-md-4 bg-white" id="cartItemsContainer">
                 @foreach($summary['items'] as $item)
-                    <div class="row align-items-center g-3 py-3 {{ !$loop->last ? 'border-bottom' : '' }}" data-cart-row="{{ $item['variant_id'] }}">
-                        <div class="col-3 col-md-2 text-center">
-                            <a href="{{ route('product.show', ['slug' => $item['product_slug'], 'pid' => $item['product_id']]) }}">
-                                <img src="{{ $item['image'] }}" alt="{{ $item['product_name'] }}" style="width:76px; height:76px; object-fit:contain;">
+                    <div class="pm-cart-item {{ !$loop->last ? 'border-bottom' : '' }}" data-cart-row="{{ $item['variant_id'] }}">
+                        <div class="pm-cart-item-main">
+                            <a href="{{ route('product.show', ['slug' => $item['product_slug'], 'pid' => $item['product_id']]) }}" class="pm-cart-thumb">
+                                <img src="{{ $item['image'] }}" alt="{{ $item['product_name'] }}">
                             </a>
-                        </div>
-                        <div class="col-9 col-md-4">
-                            <a href="{{ route('product.show', ['slug' => $item['product_slug'], 'pid' => $item['product_id']]) }}" class="fw-semibold text-dark d-block">
-                                {{ $item['product_name'] }}
-                            </a>
-                            <div class="text-muted small">{{ $item['variant_label'] }}</div>
-                        </div>
-                        <div class="col-4 col-md-2">
-                            <div class="fw-semibold">₹ {{ format_inr($item['unit_price']) }}</div>
-                            @if($item['mrp'] > $item['unit_price'])
-                                <div class="text-muted text-decoration-line-through small">₹ {{ format_inr($item['mrp']) }}</div>
-                            @endif
-                        </div>
-                        <div class="col-4 col-md-2">
-                            <div class="d-inline-flex align-items-center gap-2">
-                                <button type="button" class="btn btn-success btn-sm fw-bold px-2" style="width:32px; height:32px;" data-cart-dec="{{ $item['variant_id'] }}">−</button>
-                                <span class="fw-bold px-2" data-row-qty="{{ $item['variant_id'] }}">{{ $item['quantity'] }}</span>
-                                <button type="button" class="btn btn-success btn-sm fw-bold px-2" style="width:32px; height:32px;" data-cart-inc="{{ $item['variant_id'] }}">+</button>
+                            <div class="pm-cart-info">
+                                <a href="{{ route('product.show', ['slug' => $item['product_slug'], 'pid' => $item['product_id']]) }}" class="pm-cart-title">
+                                    {{ $item['product_name'] }}
+                                </a>
+                                <div class="pm-cart-variant">{{ $item['variant_label'] }}</div>
+                                <div class="pm-cart-unit-price">
+                                    <span class="fw-bold text-dark">₹ {{ format_inr($item['unit_price']) }}</span>
+                                    @if($item['mrp'] > $item['unit_price'])
+                                        <span class="text-muted text-decoration-line-through small">₹ {{ format_inr($item['mrp']) }}</span>
+                                    @endif
+                                </div>
                             </div>
                         </div>
-                        <div class="col-4 col-md-2 text-end d-flex flex-column flex-sm-row align-items-end align-items-sm-center justify-content-end gap-2">
-                            <span class="fw-bold" data-row-total="{{ $item['variant_id'] }}">
-                                ₹ {{ format_inr($item['line_total']) }}
-                            </span>
-                            <button type="button"
-                                    class="btn btn-danger btn-sm d-inline-flex align-items-center gap-1 fw-semibold px-2 py-1"
-                                    data-cart-remove="{{ $item['variant_id'] }}">
-                                <span class="material-symbols-outlined" style="font-size:15px;">delete</span>
-                                <span>Remove</span>
-                            </button>
+
+                        <div class="pm-cart-item-actions">
+                            <div class="pm-cart-qty" role="group" aria-label="Quantity">
+                                <button type="button" class="pm-cart-qty-btn" data-cart-dec="{{ $item['variant_id'] }}" aria-label="Decrease">−</button>
+                                <span class="pm-cart-qty-val" data-row-qty="{{ $item['variant_id'] }}">{{ $item['quantity'] }}</span>
+                                <button type="button" class="pm-cart-qty-btn" data-cart-inc="{{ $item['variant_id'] }}" aria-label="Increase">+</button>
+                            </div>
+
+                            <div class="pm-cart-right">
+                                <span class="pm-cart-line-total" data-row-total="{{ $item['variant_id'] }}">
+                                    ₹ {{ format_inr($item['line_total']) }}
+                                </span>
+                                <button type="button"
+                                        class="pm-cart-remove-btn"
+                                        data-cart-remove="{{ $item['variant_id'] }}">
+                                    <span class="material-symbols-outlined" style="font-size:15px;">delete</span>
+                                    <span>Remove</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 @endforeach
             </div>
 
-            <div class="row align-items-center g-4">
-                <div class="col-md-6 text-center text-md-end">
+            <div class="row align-items-center g-3 g-md-4">
+                <div class="col-md-6 order-2 order-md-1 text-center text-md-start">
                     <a href="{{ route('home') }}" class="btn btn-outline-success px-4 py-2 fw-semibold">Continue Shopping</a>
                 </div>
-                <div class="col-md-6">
-                    <div class="border rounded-2 p-4 shadow-sm bg-white ms-md-auto" style="max-width:420px;">
+                <div class="col-md-6 order-1 order-md-2">
+                    <div class="border rounded-3 p-3 p-md-4 shadow-sm bg-white ms-md-auto" style="max-width:420px;">
                         <div class="d-flex justify-content-between align-items-start mb-3">
                             <div>
                                 <div class="fw-bold fs-5">Total</div>
-                                <div class="text-muted small"><span id="cartSummaryCount">{{ $summary['item_count'] }}</span> {{ \Illuminate\Support\Str::plural('Item', $summary['item_count']) }}</div>
+                                <div class="text-muted small">
+                                    <span id="cartSummaryCount">{{ $summary['item_count'] }}</span>
+                                    <span id="cartSummaryUnit">{{ \Illuminate\Support\Str::plural('Item', $summary['item_count']) }}</span>
+                                </div>
                             </div>
                             <div class="text-end">
                                 <div class="fw-bold fs-4" id="cartSummaryTotal">₹{{ format_inr($summary['total_amount']) }}</div>
@@ -114,9 +119,15 @@
         };
         document.getElementById('cartPageItemCount').textContent = cart.item_count;
         document.getElementById('cartSummaryCount').textContent = cart.item_count;
+        const unitEl = document.getElementById('cartSummaryUnit');
+        if (unitEl) unitEl.textContent = cart.item_count === 1 ? 'Item' : 'Items';
         document.getElementById('cartSummaryTotal').textContent = '₹' + fmt(cart.total_amount);
         document.getElementById('cartSummarySavings').textContent = '₹ ' + fmt(cart.discount_total) + ' OFF';
         document.getElementById('cartSummaryMrp').textContent = '₹' + parseFloat(cart.mrp_total).toFixed(2);
+        const savingsWrap = document.getElementById('cartSavingsWrap');
+        if (savingsWrap) {
+            savingsWrap.style.setProperty('display', parseFloat(cart.discount_total || 0) > 0 ? 'flex' : 'none', 'important');
+        }
 
         const activeIds = new Set(cart.items.map(i => String(i.variant_id)));
         document.querySelectorAll('[data-cart-row]').forEach(row => {
