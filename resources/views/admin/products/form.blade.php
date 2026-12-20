@@ -3,6 +3,59 @@
 @section('title', $product->exists ? 'Edit Product' : 'Create Product')
 @section('page_title', $product->exists ? 'Edit Product: '.$product->name : 'Create New Product')
 
+@push('styles')
+<style>
+    .adm-red-upload-box {
+        border: 2px dashed #dc2626;
+        background: #fef2f2;
+        border-radius: 10px;
+        padding: 10px 12px;
+        transition: border-color 0.15s, background 0.15s;
+    }
+    .adm-red-upload-box:hover {
+        border-color: #b91c1c;
+        background: #fee2e2;
+    }
+    .adm-red-file-input {
+        width: 100%;
+        font-size: 13px;
+        color: #7f1d1d;
+        font-weight: 600;
+        background: transparent;
+        border: none;
+        padding: 2px 0;
+        cursor: pointer;
+    }
+    .adm-red-file-input::file-selector-button,
+    .adm-red-file-input::-webkit-file-upload-button {
+        background: linear-gradient(135deg, #dc2626, #ef4444);
+        color: #fff;
+        border: none;
+        border-radius: 7px;
+        padding: 7px 14px;
+        font-size: 12.5px;
+        font-weight: 700;
+        margin-right: 10px;
+        cursor: pointer;
+        box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28);
+        transition: transform 0.12s, background 0.15s;
+    }
+    .adm-red-file-input::file-selector-button:hover,
+    .adm-red-file-input::-webkit-file-upload-button:hover {
+        background: linear-gradient(135deg, #b91c1c, #dc2626);
+    }
+    .adm-upload-preview {
+        margin-top: 8px;
+        max-height: 90px;
+        border-radius: 8px;
+        border: 1px solid #fecaca;
+        background: #fff;
+        padding: 4px;
+        object-fit: contain;
+    }
+</style>
+@endpush
+
 @section('content')
 <div class="mb-3">
     <a href="{{ route('admin.products.index') }}" class="btn btn-sm btn-light border">← Back to Products</a>
@@ -23,7 +76,7 @@
                         <label class="form-label small fw-bold">Product Name *</label>
                         <input type="text" name="name" value="{{ old('name', $product->name) }}" class="form-control" required>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label small fw-bold">Category *</label>
                         <select name="category_id" class="form-select" required>
                             <option value="">Select Category</option>
@@ -32,7 +85,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label small fw-bold">Subcategory</label>
                         <select name="subcategory_id" class="form-select">
                             <option value="">None</option>
@@ -42,15 +95,6 @@
                                         {{ $c->name }} → {{ $sub->name }}
                                     </option>
                                 @endforeach
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-bold">Brand</label>
-                        <select name="brand_id" class="form-select">
-                            <option value="">None</option>
-                            @foreach($brands as $b)
-                                <option value="{{ $b->id }}" {{ (int) old('brand_id', $product->brand_id) === $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -104,27 +148,21 @@
         <div class="col-lg-4">
             <div class="adm-card p-4 mb-4">
                 <h6 class="fw-bold mb-3">Main Product Image</h6>
-                @if($product->thumbnail)
-                    <div class="text-center mb-3 bg-light p-2 rounded">
-                        <img src="{{ $product->thumbnail }}" alt="" style="max-height:140px; object-fit:contain;">
-                    </div>
-                @endif
-                <div class="mb-3">
-                    <label class="form-label small fw-bold">Upload Main Image</label>
-                    <input type="file" name="thumbnail_file" class="form-control form-control-sm" accept="image/*">
+                <div class="text-center mb-3 bg-light p-2 rounded {{ $product->thumbnail ? '' : 'd-none' }}" id="mainThumbPreviewWrap">
+                    <img src="{{ $product->thumbnail }}" alt="" id="mainThumbPreview" style="max-height:140px; object-fit:contain;">
                 </div>
-                <div>
-                    <label class="form-label small fw-bold">Or Main Image URL</label>
-                    <input type="text" name="thumbnail_url" value="{{ old('thumbnail_url', $product->thumbnail) }}" class="form-control form-control-sm" placeholder="/images/real/products/...">
+                <div class="adm-red-upload-box">
+                    <label class="form-label small fw-bold text-danger d-block mb-2">Upload Main Image *</label>
+                    <input type="file" name="thumbnail_file" class="adm-red-file-input" accept="image/*" onchange="previewMainImage(this)">
                 </div>
             </div>
 
             <div class="adm-card p-4 mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="fw-bold mb-0">Gallery Images (3+ Thumbnails)</h6>
-                    <button type="button" class="btn btn-sm btn-outline-success py-0 px-2" onclick="addGalleryInputRow()">+ Add</button>
+                    <button type="button" class="btn btn-sm btn-danger fw-semibold py-0 px-2" onclick="addGalleryInputRow()">+ Add</button>
                 </div>
-                <p class="small text-muted mb-3">Create, edit, or delete small gallery thumbnails shown below the main product photo.</p>
+                <p class="small text-muted mb-3">Upload at least 3 gallery thumbnails shown below the main product photo.</p>
 
                 @if($product->exists && is_array($product->gallery) && count($product->gallery) > 0)
                     <div class="d-flex flex-wrap gap-2 mb-3" id="existingGalleryWrap">
@@ -144,10 +182,10 @@
 
                 <div id="newGalleryInputs">
                     @for($g = 1; $g <= 3; $g++)
-                        <div class="border rounded p-2 mb-2 bg-light gallery-input-row">
-                            <label class="form-label small fw-semibold mb-1">Gallery Image #{{ $g }}</label>
-                            <input type="file" name="gallery_files[]" class="form-control form-control-sm mb-1" accept="image/*">
-                            <input type="text" name="gallery_urls[]" class="form-control form-control-sm" placeholder="Or paste image URL (optional)">
+                        <div class="adm-red-upload-box mb-2 gallery-input-row">
+                            <label class="form-label small fw-bold text-danger d-block mb-1">Gallery Image #{{ $g }}</label>
+                            <input type="file" name="gallery_files[]" class="adm-red-file-input" accept="image/*" onchange="previewGalleryImage(this)">
+                            <img src="" alt="" class="adm-upload-preview d-none">
                         </div>
                     @endfor
                 </div>
@@ -219,14 +257,31 @@ function addVariantRow() {
 let galleryCount = 4;
 function addGalleryInputRow() {
     const html = `
-        <div class="border rounded p-2 mb-2 bg-light gallery-input-row position-relative">
-            <button type="button" class="btn btn-sm btn-outline-danger position-absolute top-0 end-0 m-1 py-0 px-1" onclick="this.closest('.gallery-input-row').remove()">×</button>
-            <label class="form-label small fw-semibold mb-1">Gallery Image #${galleryCount}</label>
-            <input type="file" name="gallery_files[]" class="form-control form-control-sm mb-1" accept="image/*">
-            <input type="text" name="gallery_urls[]" class="form-control form-control-sm" placeholder="Or paste image URL (optional)">
+        <div class="adm-red-upload-box mb-2 gallery-input-row position-relative">
+            <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 py-0 px-1" onclick="this.closest('.gallery-input-row').remove()">×</button>
+            <label class="form-label small fw-bold text-danger d-block mb-1">Gallery Image #${galleryCount}</label>
+            <input type="file" name="gallery_files[]" class="adm-red-file-input" accept="image/*" onchange="previewGalleryImage(this)">
+            <img src="" alt="" class="adm-upload-preview d-none">
         </div>`;
     document.getElementById('newGalleryInputs').insertAdjacentHTML('beforeend', html);
     galleryCount++;
+}
+
+function previewMainImage(input) {
+    const wrap = document.getElementById('mainThumbPreviewWrap');
+    const img = document.getElementById('mainThumbPreview');
+    if (input.files && input.files[0] && wrap && img) {
+        img.src = URL.createObjectURL(input.files[0]);
+        wrap.classList.remove('d-none');
+    }
+}
+
+function previewGalleryImage(input) {
+    const img = input.closest('.gallery-input-row')?.querySelector('.adm-upload-preview');
+    if (input.files && input.files[0] && img) {
+        img.src = URL.createObjectURL(input.files[0]);
+        img.classList.remove('d-none');
+    }
 }
 </script>
 @endpush

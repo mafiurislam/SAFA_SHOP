@@ -37,11 +37,6 @@ class StorefrontController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        $featuredBrands = Brand::where('is_featured', true)
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->get();
-
         $quenchProducts = Product::with(['variants', 'brand'])
             ->where('is_active', true)
             ->where('home_section', 'quench_thirst')
@@ -102,7 +97,6 @@ class StorefrontController extends Controller
             'promoBanners',
             'curatedCategories',
             'shopCategories',
-            'featuredBrands',
             'quenchProducts',
             'dairyProducts',
             'dailyTabs',

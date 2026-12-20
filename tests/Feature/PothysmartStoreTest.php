@@ -28,7 +28,7 @@ class PothysmartStoreTest extends TestCase
         $home->assertOk();
         $home->assertSee('Curated For You');
         $home->assertSee('Shop By Category');
-        $home->assertSee('Brands You Love');
+        $home->assertDontSee('Brands You Love');
         $home->assertSee('Quench Your Thirst');
         $home->assertSee('Your Daily Essentials');
         $home->assertDontSee('Explore New Categories');
@@ -330,8 +330,15 @@ class PothysmartStoreTest extends TestCase
         $dashRes = $this->get('/admin/dashboard');
         $dashRes->assertOk()
             ->assertSee('View / Confirm')
-            ->assertSee('Confirm Delete Order');
+            ->assertSee('Confirm Delete Order')
+            ->assertDontSee('/admin/brands');
         $this->assertStringContainsString('no-store', (string) $dashRes->headers->get('Cache-Control'));
+
+        $this->get('/admin/products/create')
+            ->assertOk()
+            ->assertSee('adm-red-file-input')
+            ->assertDontSee('Or Main Image URL')
+            ->assertDontSee('brand_id');
 
         $this->get('/admin/orders')
             ->assertOk()

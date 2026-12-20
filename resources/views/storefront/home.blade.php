@@ -99,32 +99,7 @@
     </section>
     @endif
 
-    {{-- 5. Brands You Love --}}
-    @if(($homeSections['brands']->is_active ?? true) && $featuredBrands->isNotEmpty())
-    <section class="my-5">
-        <h1 class="pm-section-title">{{ $homeSections['brands']->title ?? 'Brands You Love' }}</h1>
-        <div class="pm-carousel-wrap">
-            <button type="button" class="pm-carousel-arrow pm-carousel-prev d-none d-md-flex" data-carousel-prev="pmBrandsTrack">
-                <span class="material-symbols-outlined">chevron_left</span>
-            </button>
-            <div class="pm-brands-scroll" id="pmBrandsTrack">
-                @foreach($featuredBrands as $brand)
-                    <a href="{{ route('brand.show', $brand->slug) }}" class="pm-brand-item">
-                        <div class="pm-brand-circle">
-                            <img src="{{ $brand->logo }}" alt="{{ $brand->name }}">
-                        </div>
-                        <div class="fw-semibold text-dark" style="font-size:15px;">{{ $brand->name }}</div>
-                    </a>
-                @endforeach
-            </div>
-            <button type="button" class="pm-carousel-arrow pm-carousel-next d-none d-md-flex" data-carousel-next="pmBrandsTrack">
-                <span class="material-symbols-outlined">chevron_right</span>
-            </button>
-        </div>
-    </section>
-    @endif
-
-    {{-- 6. Promo Banner #2 --}}
+    {{-- 5. Promo Banner #2 --}}
     @if(isset($promoBanners['promo_2']))
     <section class="my-4">
         <a href="{{ $promoBanners['promo_2']->link_url ?: route('deals') }}" class="pm-promo-banner">

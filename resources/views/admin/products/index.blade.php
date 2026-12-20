@@ -25,7 +25,6 @@
                 <tr>
                     <th>Product</th>
                     <th>Category</th>
-                    <th>Brand</th>
                     <th>Variants & Price</th>
                     <th>Flags</th>
                     <th>Status</th>
@@ -46,7 +45,6 @@
                             </div>
                         </td>
                         <td>{{ $product->category?->name }}</td>
-                        <td>{{ $product->brand?->name ?? '—' }}</td>
                         <td>
                             @if($v)
                                 <span class="fw-bold text-success">₹{{ format_inr($v->selling_price) }}</span>
@@ -73,7 +71,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">No products found.</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-4">No products found.</td></tr>
                 @endforelse
             </tbody>
         </table>

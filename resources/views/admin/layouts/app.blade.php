@@ -182,9 +182,6 @@
         <a href="{{ route('admin.categories.index') }}" class="adm-nav-link {{ request()->routeIs('admin.categories.*') ? 'active' : '' }}">
             <span class="adm-nav-left"><span class="material-symbols-outlined">category</span> Categories</span>
         </a>
-        <a href="{{ route('admin.brands.index') }}" class="adm-nav-link {{ request()->routeIs('admin.brands.*') ? 'active' : '' }}">
-            <span class="adm-nav-left"><span class="material-symbols-outlined">verified</span> Brands</span>
-        </a>
         <a href="{{ route('admin.hero_banners.index') }}" class="adm-nav-link {{ request()->routeIs('admin.hero_banners.*') ? 'active' : '' }}">
             <span class="adm-nav-left"><span class="material-symbols-outlined">slideshow</span> Hero Banners</span>
         </a>

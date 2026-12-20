@@ -450,15 +450,14 @@ class DatabaseSeeder extends Seeder
 
     private function seedHomeSections(array $categories): void
     {
-        HomeSection::where('key', 'explore_new')->delete();
+        HomeSection::whereIn('key', ['explore_new', 'brands'])->delete();
 
         $sections = [
             ['key' => 'curated', 'title' => 'Curated For You', 'section_type' => 'curated', 'sort_order' => 1, 'show_all_url' => '/collection'],
             ['key' => 'shop_by_category', 'title' => 'Shop By Category', 'section_type' => 'categories_grid', 'sort_order' => 2, 'show_all_url' => null],
-            ['key' => 'brands', 'title' => 'Brands You Love', 'section_type' => 'brands', 'sort_order' => 3, 'show_all_url' => null],
-            ['key' => 'quench_thirst', 'title' => 'Quench Your Thirst', 'section_type' => 'product_carousel', 'sort_order' => 4, 'show_all_url' => '/cat/beverages/catid/'.($categories['beverages']->id ?? 4)],
-            ['key' => 'daily_essentials', 'title' => 'Your Daily Essentials', 'section_type' => 'tabbed_products', 'sort_order' => 5, 'show_all_url' => '/deals'],
-            ['key' => 'dairy_delights', 'title' => 'Dairy Delights For You', 'section_type' => 'product_carousel', 'sort_order' => 6, 'show_all_url' => '/cat/chilled-dairy-foods/catid/'.($categories['chilled-dairy-foods']->id ?? 5)],
+            ['key' => 'quench_thirst', 'title' => 'Quench Your Thirst', 'section_type' => 'product_carousel', 'sort_order' => 3, 'show_all_url' => '/cat/beverages/catid/'.($categories['beverages']->id ?? 4)],
+            ['key' => 'daily_essentials', 'title' => 'Your Daily Essentials', 'section_type' => 'tabbed_products', 'sort_order' => 4, 'show_all_url' => '/deals'],
+            ['key' => 'dairy_delights', 'title' => 'Dairy Delights For You', 'section_type' => 'product_carousel', 'sort_order' => 5, 'show_all_url' => '/cat/chilled-dairy-foods/catid/'.($categories['chilled-dairy-foods']->id ?? 5)],
         ];
 
         foreach ($sections as $s) {

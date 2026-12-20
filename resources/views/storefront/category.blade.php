@@ -52,30 +52,6 @@
                     @endforeach
                 </div>
             </div>
-
-            <div class="pm-sidebar-card">
-                <h6 class="pm-sidebar-title">Brands</h6>
-                <input type="text" id="pmBrandFilterInput" class="form-control form-control-sm mb-2" placeholder="Search Brand">
-                <form method="GET" action="{{ url()->current() }}" id="pmBrandFilterForm">
-                    @if(request('sub')) <input type="hidden" name="sub" value="{{ request('sub') }}"> @endif
-                    @if(request('q')) <input type="hidden" name="q" value="{{ request('q') }}"> @endif
-                    @if(request('sort')) <input type="hidden" name="sort" value="{{ request('sort') }}"> @endif
-
-                    <div style="max-height:260px; overflow-y:auto;" id="pmBrandCheckboxList">
-                        @foreach($sidebarBrands as $brand)
-                            <label class="d-flex align-items-center gap-2 py-1 small pm-brand-option" style="cursor:pointer;">
-                                <input type="checkbox"
-                                       name="brands[]"
-                                       value="{{ $brand->id }}"
-                                       class="form-check-input mt-0"
-                                       onchange="document.getElementById('pmBrandFilterForm').submit()"
-                                       {{ in_array($brand->id, array_map('intval', $selectedBrands)) ? 'checked' : '' }}>
-                                <span>{{ $brand->name }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                </form>
-            </div>
         </div>
 
         <!-- Main Product Grid -->
@@ -135,10 +111,10 @@
     </div>
 </div>
 
-<!-- Mobile Category & Brand Filter Offcanvas -->
+<!-- Mobile Category Filter Offcanvas -->
 <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="pmMobileFilterCanvas">
     <div class="offcanvas-header text-white" style="background:var(--pm-primary);">
-        <h6 class="offcanvas-title fw-bold">Categories &amp; Brands</h6>
+        <h6 class="offcanvas-title fw-bold">Categories</h6>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
     </div>
     <div class="offcanvas-body">
