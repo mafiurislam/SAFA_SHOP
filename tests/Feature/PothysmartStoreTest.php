@@ -83,9 +83,11 @@ class PothysmartStoreTest extends TestCase
             ->assertSee('Veg Tomato Country')
             ->assertSee('500 gm')
             ->assertSee('1 Kg')
+            ->assertSee('pm-pdp-thumbs-track')
             ->assertSee('gallery 1')
             ->assertSee('gallery 2')
-            ->assertSee('gallery 3');
+            ->assertSee('gallery 3')
+            ->assertDontSee('gallery 4');
 
         $this->get('/deals')->assertOk();
         $this->get('/newarrival')->assertOk();

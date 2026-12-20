@@ -112,16 +112,18 @@
                 <p class="small text-muted mb-3">Upload at least 3 gallery thumbnails shown below the main product photo.</p>
 
                 @if($product->exists && is_array($product->gallery) && count($product->gallery) > 0)
-                    <div class="d-flex flex-wrap gap-2 mb-3" id="existingGalleryWrap">
-                        @foreach($product->gallery as $gImg)
-                            <div class="position-relative border rounded p-1 bg-white existing-gallery-item" style="width:72px;">
-                                <img src="{{ $gImg }}" alt="" style="width:100%; height:58px; object-fit:contain;">
-                                <input type="hidden" name="existing_gallery[]" value="{{ $gImg }}">
-                                <button type="button"
-                                        class="btn btn-danger btn-sm position-absolute top-0 end-0 p-0 d-flex align-items-center justify-content-center"
-                                        style="width:18px; height:18px; font-size:12px;"
-                                        title="Delete image"
-                                        onclick="this.closest('.existing-gallery-item').remove()">×</button>
+                    <div class="row g-2 row-cols-3 mb-3" id="existingGalleryWrap">
+                        @foreach(array_slice($product->gallery, 0, 3) as $gImg)
+                            <div class="col existing-gallery-item">
+                                <div class="position-relative border rounded p-1 bg-white">
+                                    <img src="{{ $gImg }}" alt="" style="width:100%; height:58px; object-fit:contain;">
+                                    <input type="hidden" name="existing_gallery[]" value="{{ $gImg }}">
+                                    <button type="button"
+                                            class="btn btn-danger btn-sm position-absolute top-0 end-0 p-0 d-flex align-items-center justify-content-center"
+                                            style="width:18px; height:18px; font-size:12px;"
+                                            title="Delete image"
+                                            onclick="this.closest('.existing-gallery-item').remove()">×</button>
+                                </div>
                             </div>
                         @endforeach
                     </div>

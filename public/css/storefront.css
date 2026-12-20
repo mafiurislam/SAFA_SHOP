@@ -1033,9 +1033,17 @@ a {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    padding: 12px 14px;
+    gap: 8px;
+    padding: 10px 12px;
     background: #fff;
+}
+
+.pm-pdp-thumbs-track {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    flex: 1;
+    max-width: 246px;
 }
 
 .pm-pdp-thumb-arrow {
@@ -1044,6 +1052,7 @@ a {
     color: #9ca3af;
     cursor: pointer;
     padding: 4px;
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1054,8 +1063,10 @@ a {
 }
 
 .pm-pdp-thumb {
-    width: 72px;
-    height: 72px;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    height: auto;
+    max-height: 74px;
     border: 2px solid #e5e5e5;
     border-radius: 6px;
     padding: 4px;

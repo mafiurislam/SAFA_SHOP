@@ -5,7 +5,7 @@
 @section('content')
 @php
     $defaultVariant = $product->default_variant;
-    $images = $product->gallery_thumbnails;
+    $images = array_slice($product->gallery_thumbnails, 0, 3);
     $qtyInCart = $defaultVariant ? ($cartSummary['variant_quantities'][$defaultVariant->id] ?? 0) : 0;
 @endphp
 
@@ -48,7 +48,7 @@
                     <button type="button" class="pm-pdp-thumb-arrow" onclick="stepPdpThumb(-1)" aria-label="Previous image">
                         <span class="material-symbols-outlined">chevron_left</span>
                     </button>
-                    <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                    <div class="pm-pdp-thumbs-track">
                         @foreach($images as $idx => $img)
                             <img src="{{ $img }}"
                                  class="pm-pdp-thumb {{ $idx === 0 ? 'active' : '' }}"
