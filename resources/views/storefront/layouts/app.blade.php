@@ -14,7 +14,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="{{ asset('css/storefront.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/storefront.css') }}?v={{ @filemtime(public_path('css/storefront.css')) ?: '1' }}" rel="stylesheet">
     <style>
         :root {
             --pm-primary: {{ $siteSettings['primary_color'] ?? '#019147' }};
