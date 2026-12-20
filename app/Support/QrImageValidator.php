@@ -7,7 +7,7 @@ class QrImageValidator
     /**
      * Determine whether binary image contents contain a valid QR code finder structure.
      */
-    public static function isValidQrImage(string $binary): bool
+    public static function isValidQrImage(string $binary, string $decodedPayload = ''): bool
     {
         if ($binary === '' || ! function_exists('imagecreatefromstring')) {
             return false;
@@ -44,9 +44,13 @@ class QrImageValidator
         }
 
         $globalThreshold = self::otsuThreshold($gray, $w, $h);
-        $centers = self::findFinderCenters($gray, $w, $h, null, $globalThreshold);
+        $globalCenters = self::findFinderCenters($gray, $w, $h, null, $globalThreshold);
+        if (self::hasValidFinderTriangle($globalCenters)) {
+            return true;
+        }
 
-        return self::hasValidFinderTriangle($centers);
+        // Stylized/colored GPay or Paytm QR codes decoded in browser by jsQR may expose 2 classic corners in grayscale
+        return trim($decodedPayload) !== '' && max(count($centers), count($globalCenters)) >= 2;
     }
 
     /**

@@ -129,7 +129,8 @@ class CheckoutController extends Controller
                 'payment_method' => $data['payment_method'],
                 'payment_status' => 'pending',
                 'order_status' => 'pending',
-                'is_seen_by_admin' => false,
+                // Online payments stay hidden from admin notifications until payment is completed
+                'is_seen_by_admin' => $data['payment_method'] !== 'cod',
                 'notes' => $data['notes'] ?? null,
             ]);
 

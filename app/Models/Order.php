@@ -61,6 +61,17 @@ class Order extends Model
     }
 
     /**
+     * Scope to orders visible/actionable in admin (COD or completed online payments).
+     */
+    public function scopeConfirmedForAdmin($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('payment_method', 'cod')
+                ->orWhere('payment_status', 'paid');
+        });
+    }
+
+    /**
      * Shared status badge and button styling metadata for admin views.
      *
      * @return array<string, array{label: string, badge: string, color: string, soft: string, icon: string}>

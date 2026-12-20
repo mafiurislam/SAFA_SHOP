@@ -267,7 +267,15 @@
             <h5 class="fw-bold mb-0">@yield('page_title', 'Dashboard')</h5>
         </div>
 
-        <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2 gap-md-3">
+            <button type="button"
+                    id="admEnableAlertsBtn"
+                    class="btn btn-sm btn-outline-danger fw-semibold d-none align-items-center gap-1"
+                    onclick="requestMobileOrderAlerts()">
+                <span class="material-symbols-outlined" style="font-size:16px;">notifications_active</span>
+                <span class="d-none d-sm-inline">Enable Mobile Alerts</span>
+            </button>
+
             <!-- Order Notification Bell -->
             <div class="dropdown">
                 <button class="btn btn-light border position-relative rounded-circle p-2" type="button" data-bs-toggle="dropdown" aria-label="Order notifications">
@@ -393,6 +401,76 @@ function toggleAdminSidebar(open) {
     document.getElementById('admBackdrop')?.classList.toggle('open', open);
 }
 
+function updateAlertButtonState() {
+    const btn = document.getElementById('admEnableAlertsBtn');
+    if (!btn || !('Notification' in window)) return;
+    btn.classList.toggle('d-none', Notification.permission === 'granted');
+    btn.classList.toggle('d-inline-flex', Notification.permission !== 'granted');
+}
+
+async function requestMobileOrderAlerts() {
+    if (!('Notification' in window)) return;
+    try {
+        await Notification.requestPermission();
+    } catch (e) {}
+    updateAlertButtonState();
+}
+
+function playOrderAlertChime() {
+    try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        [880, 1174].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.12, ctx.currentTime + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + idx * 0.14);
+            osc.stop(ctx.currentTime + idx * 0.14 + 0.26);
+        });
+    } catch (e) {}
+}
+
+function fireMobileBrowserNotification(newest) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    try {
+        const notif = new Notification(`New Order #${newest.order_number} (₹${newest.total_amount})`, {
+            body: `${newest.customer_name} • ${newest.payment_method} — Tap to view & confirm`,
+            icon: '{{ $siteSettings["favicon_path"] ?? "/images/store/safa_logo.jpg" }}',
+            tag: `safa-order-${newest.id}`,
+        });
+        notif.onclick = () => {
+            window.focus();
+            window.location.href = newest.url;
+        };
+    } catch (e) {}
+}
+
+async function refreshAdminOrderTable() {
+    const tbody = document.querySelector('.table tbody');
+    if (!tbody || (!window.location.pathname.endsWith('/admin/dashboard') && !window.location.pathname.includes('/admin/orders'))) {
+        return;
+    }
+    if (window.location.pathname.match(/\/admin\/orders\/\d+/)) return;
+    try {
+        const res = await fetch(window.location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!res.ok) return;
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const nextBody = doc.querySelector('.table tbody');
+        if (nextBody) {
+            tbody.innerHTML = nextBody.innerHTML;
+        }
+    } catch (e) {}
+}
+
+updateAlertButtonState();
+
 let lastUnreadCount = {{ (int) ($unreadOrdersCount ?? 0) }};
 async function pollOrderNotifications() {
     try {
@@ -433,11 +511,14 @@ async function pollOrderNotifications() {
                 <a href="${newest.url}" class="btn btn-sm btn-danger w-100">Review & Confirm Order</a>
             `;
             new bootstrap.Toast(document.getElementById('admNewOrderToast')).show();
+            playOrderAlertChime();
+            fireMobileBrowserNotification(newest);
+            refreshAdminOrderTable();
         }
         lastUnreadCount = count;
     } catch (e) {}
 }
-setInterval(pollOrderNotifications, 12000);
+setInterval(pollOrderNotifications, 5000);
 
 window.addEventListener('pageshow', function (event) {
     if (event.persisted) {

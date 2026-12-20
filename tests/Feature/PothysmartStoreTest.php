@@ -339,6 +339,8 @@ class PothysmartStoreTest extends TestCase
             ->assertSee('Pay via QR Code / UPI App');
 
         // Place UPI/QR order and verify auto UPI deep links & confirmation guard
+        $beforeUnread = (int) $this->getJson('/admin/notifications/poll')->json('unread_count');
+
         $qrRes = $this->postJson('/checkout/place-order', [
             'delivery_type' => 'delivery',
             'payment_method' => 'upi_qr',
@@ -350,6 +352,11 @@ class PothysmartStoreTest extends TestCase
 
         $orderNum = $qrRes->json('order_number');
 
+        // Unpaid online order must NOT notify admin dashboard yet
+        $this->getJson('/admin/notifications/poll')
+            ->assertOk()
+            ->assertJsonPath('unread_count', $beforeUnread);
+
         // Cannot confirm without launching UPI app or providing UTR
         $this->postJson('/checkout/upi/confirm', [
             'order_number' => $orderNum,
@@ -359,6 +366,12 @@ class PothysmartStoreTest extends TestCase
             'order_number' => $orderNum,
             'upi_transaction_id' => 'UTR987654321',
         ])->assertOk()->assertJsonPath('redirect', route('order.success', $orderNum));
+
+        // Once payment is completed, admin dashboard notification triggers immediately
+        $this->getJson('/admin/notifications/poll')
+            ->assertOk()
+            ->assertJsonPath('unread_count', $beforeUnread + 1)
+            ->assertJsonPath('latest_unread.0.order_number', $orderNum);
 
         $this->assertDatabaseHas('orders', [
             'order_number' => $orderNum,

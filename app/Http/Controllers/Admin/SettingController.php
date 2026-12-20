@@ -100,7 +100,7 @@ class SettingController extends Controller
     public function updateIntegrations(Request $request): RedirectResponse
     {
         $request->validate([
-            'qr_image_file' => 'nullable|image|max:4096',
+            'qr_image_file' => 'nullable|image|max:10240',
             'qr_decoded_payload' => 'nullable|string|max:1000',
             'upi_id' => 'nullable|string|max:120',
             'upi_payee_name' => 'nullable|string|max:120',
@@ -118,7 +118,7 @@ class SettingController extends Controller
             $qrFile = $request->file('qr_image_file');
             $binary = (string) @file_get_contents($qrFile->getRealPath());
 
-            if (! QrImageValidator::isValidQrImage($binary)) {
+            if (! QrImageValidator::isValidQrImage($binary, $qrDecodedPayload)) {
                 return back()
                     ->withErrors(['qr_image_file' => 'Invalid file! Only a valid, scannable QR Code image can be uploaded. Normal photos or non-QR images are not allowed.'])
                     ->withInput();

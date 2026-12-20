@@ -17,7 +17,7 @@ class OrderController extends Controller
         $status = $request->input('status', 'all');
         $search = trim((string) $request->input('q', ''));
 
-        $query = Order::with('items')->orderByDesc('id');
+        $query = Order::confirmedForAdmin()->with('items')->orderByDesc('id');
 
         if ($status !== 'all') {
             $query->where('order_status', $status);
@@ -34,13 +34,13 @@ class OrderController extends Controller
         $orders = $query->paginate(15)->withQueryString();
 
         $statusCounts = [
-            'all' => Order::count(),
-            'pending' => Order::where('order_status', 'pending')->count(),
-            'confirmed' => Order::where('order_status', 'confirmed')->count(),
-            'packed' => Order::where('order_status', 'packed')->count(),
-            'shipped' => Order::where('order_status', 'shipped')->count(),
-            'delivered' => Order::where('order_status', 'delivered')->count(),
-            'cancelled' => Order::where('order_status', 'cancelled')->count(),
+            'all' => Order::confirmedForAdmin()->count(),
+            'pending' => Order::confirmedForAdmin()->where('order_status', 'pending')->count(),
+            'confirmed' => Order::confirmedForAdmin()->where('order_status', 'confirmed')->count(),
+            'packed' => Order::confirmedForAdmin()->where('order_status', 'packed')->count(),
+            'shipped' => Order::confirmedForAdmin()->where('order_status', 'shipped')->count(),
+            'delivered' => Order::confirmedForAdmin()->where('order_status', 'delivered')->count(),
+            'cancelled' => Order::confirmedForAdmin()->where('order_status', 'cancelled')->count(),
         ];
 
         return view('admin.orders.index', compact('orders', 'status', 'search', 'statusCounts'));

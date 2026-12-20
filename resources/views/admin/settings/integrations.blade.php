@@ -152,7 +152,7 @@
     </div>
 
     <div class="mt-4 d-flex flex-wrap gap-3">
-        <button type="submit" class="btn btn-success px-5 py-2 fw-bold fs-6 shadow-sm">
+        <button type="submit" id="saveIntegrationsBtn" class="btn btn-success px-5 py-2 fw-bold fs-6 shadow-sm">
             Save Payment &amp; Integration Settings
         </button>
     </div>
@@ -222,16 +222,21 @@ function validateAndPreviewQr(input) {
     const label = document.getElementById('qrPreviewLabel');
     const emptyBox = document.getElementById('qrEmptyBox');
     const toggle = document.getElementById('qrToggle');
+    const saveBtn = document.getElementById('saveIntegrationsBtn');
 
     if (errBox) errBox.classList.add('d-none');
     if (okBox) okBox.classList.add('d-none');
 
     if (!input.files || !input.files[0]) return;
 
+    if (payloadInput) payloadInput.value = '';
+    if (saveBtn) saveBtn.disabled = true;
+
     const fileUrl = URL.createObjectURL(input.files[0]);
     const testImg = new Image();
     testImg.onload = function () {
         const decoded = decodeQrFromImage(testImg);
+        if (saveBtn) saveBtn.disabled = false;
         if (!decoded) {
             input.value = '';
             if (payloadInput) payloadInput.value = '';
@@ -275,6 +280,7 @@ function validateAndPreviewQr(input) {
         }
     };
     testImg.onerror = function () {
+        if (saveBtn) saveBtn.disabled = false;
         input.value = '';
         if (errBox) {
             errBox.textContent = 'Could not read image. Please upload a valid QR Code PNG or JPG.';

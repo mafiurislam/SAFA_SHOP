@@ -78,8 +78,8 @@ class AppServiceProvider extends ServiceProvider
                     return;
                 }
 
-                $unreadOrdersCount = Order::where('is_seen_by_admin', false)->count();
-                $pendingOrdersCount = Order::where('order_status', 'pending')->count();
+                $unreadOrdersCount = Order::confirmedForAdmin()->where('is_seen_by_admin', false)->count();
+                $pendingOrdersCount = Order::confirmedForAdmin()->where('order_status', 'pending')->count();
 
                 $view->with([
                     'unreadOrdersCount' => $unreadOrdersCount,
