@@ -3,59 +3,6 @@
 @section('title', $product->exists ? 'Edit Product' : 'Create Product')
 @section('page_title', $product->exists ? 'Edit Product: '.$product->name : 'Create New Product')
 
-@push('styles')
-<style>
-    .adm-red-upload-box {
-        border: 2px dashed #dc2626;
-        background: #fef2f2;
-        border-radius: 10px;
-        padding: 10px 12px;
-        transition: border-color 0.15s, background 0.15s;
-    }
-    .adm-red-upload-box:hover {
-        border-color: #b91c1c;
-        background: #fee2e2;
-    }
-    .adm-red-file-input {
-        width: 100%;
-        font-size: 13px;
-        color: #7f1d1d;
-        font-weight: 600;
-        background: transparent;
-        border: none;
-        padding: 2px 0;
-        cursor: pointer;
-    }
-    .adm-red-file-input::file-selector-button,
-    .adm-red-file-input::-webkit-file-upload-button {
-        background: linear-gradient(135deg, #dc2626, #ef4444);
-        color: #fff;
-        border: none;
-        border-radius: 7px;
-        padding: 7px 14px;
-        font-size: 12.5px;
-        font-weight: 700;
-        margin-right: 10px;
-        cursor: pointer;
-        box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28);
-        transition: transform 0.12s, background 0.15s;
-    }
-    .adm-red-file-input::file-selector-button:hover,
-    .adm-red-file-input::-webkit-file-upload-button:hover {
-        background: linear-gradient(135deg, #b91c1c, #dc2626);
-    }
-    .adm-upload-preview {
-        margin-top: 8px;
-        max-height: 90px;
-        border-radius: 8px;
-        border: 1px solid #fecaca;
-        background: #fff;
-        padding: 4px;
-        object-fit: contain;
-    }
-</style>
-@endpush
-
 @section('content')
 <div class="mb-3">
     <a href="{{ route('admin.products.index') }}" class="btn btn-sm btn-light border">← Back to Products</a>

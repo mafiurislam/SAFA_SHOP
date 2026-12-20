@@ -340,6 +340,11 @@ class PothysmartStoreTest extends TestCase
             ->assertDontSee('Or Main Image URL')
             ->assertDontSee('brand_id');
 
+        $this->get('/admin/integrations')
+            ->assertOk()
+            ->assertSee('adm-red-file-input')
+            ->assertSee('qrFileInput');
+
         $this->get('/admin/orders')
             ->assertOk()
             ->assertSee('View / Confirm')

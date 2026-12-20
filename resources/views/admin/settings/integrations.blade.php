@@ -48,9 +48,14 @@
 
                 <div class="row g-3 align-items-center">
                     <div class="col-md-8">
-                        <div class="mb-2">
-                            <label class="form-label small fw-bold">Upload Payment QR Code Image</label>
-                            <input type="file" name="qr_image_file" id="qrFileInput" class="form-control form-control-sm" accept="image/*" onchange="document.getElementById('qrToggle').checked = true;">
+                        <div class="adm-red-upload-box mb-3">
+                            <label class="form-label small fw-bold text-danger d-block mb-1" for="qrFileInput">Upload Payment QR Code Image</label>
+                            <input type="file"
+                                   name="qr_image_file"
+                                   id="qrFileInput"
+                                   class="adm-red-file-input"
+                                   accept="image/*"
+                                   onchange="previewQrImage(this)">
                         </div>
                         <div class="mb-2">
                             <label class="form-label small fw-bold">Merchant UPI ID (For Auto-Open PhonePe / GPay / Paytm)</label>
@@ -62,13 +67,12 @@
                         </div>
                     </div>
                     <div class="col-md-4 text-center">
-                        @if(!empty($settings['qr_image_path']))
-                            <div class="border rounded-3 p-2 bg-white">
-                                <img src="{{ $settings['qr_image_path'] }}" alt="Payment QR" class="img-fluid" style="max-height:135px; object-fit:contain;">
-                                <div class="small text-success fw-semibold mt-1">Uploaded QR</div>
-                            </div>
-                        @else
-                            <div class="border rounded-3 p-3 bg-light text-muted small">No QR uploaded yet</div>
+                        <div class="border rounded-3 p-2 bg-white {{ !empty($settings['qr_image_path']) ? '' : 'd-none' }}" id="qrPreviewCard">
+                            <img src="{{ $settings['qr_image_path'] ?? '' }}" alt="Payment QR" id="qrPreviewImg" class="img-fluid" style="max-height:135px; object-fit:contain;">
+                            <div class="small text-success fw-semibold mt-1" id="qrPreviewLabel">Uploaded QR</div>
+                        </div>
+                        @if(empty($settings['qr_image_path']))
+                            <div class="border rounded-3 p-3 bg-light text-muted small" id="qrEmptyBox">No QR uploaded yet</div>
                         @endif
                     </div>
                 </div>
@@ -159,3 +163,24 @@
     </form>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+function previewQrImage(input) {
+    const toggle = document.getElementById('qrToggle');
+    if (toggle) toggle.checked = true;
+
+    const card = document.getElementById('qrPreviewCard');
+    const img = document.getElementById('qrPreviewImg');
+    const label = document.getElementById('qrPreviewLabel');
+    const emptyBox = document.getElementById('qrEmptyBox');
+
+    if (input.files && input.files[0] && card && img) {
+        img.src = URL.createObjectURL(input.files[0]);
+        card.classList.remove('d-none');
+        if (emptyBox) emptyBox.classList.add('d-none');
+        if (label) label.textContent = 'Selected QR (Click Save)';
+    }
+}
+</script>
+@endpush
