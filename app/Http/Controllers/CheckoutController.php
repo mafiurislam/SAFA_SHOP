@@ -7,6 +7,7 @@ use App\Models\OrderItem;
 use App\Models\ProductVariant;
 use App\Services\CartService;
 use App\Services\RazorpayService;
+use App\Support\QrImageValidator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,10 @@ class CheckoutController extends Controller
         $razorpayEnabled = $this->razorpay->isConfigured();
         $razorpayKeyId = $this->razorpay->keyId();
         $qrImagePath = (string) store_setting('qr_image_path', '');
-        $upiId = (string) store_setting('upi_id', '');
+        $upiId = trim((string) store_setting('upi_id', ''));
+        if ($upiId === '') {
+            $upiId = QrImageValidator::parseUpiPayload((string) store_setting('qr_decoded_payload', ''))['upi_id'];
+        }
         $qrEnabled = store_setting('qr_enabled', '0') === '1' && ($qrImagePath !== '' || $upiId !== '');
 
         return view('storefront.checkout', compact(
@@ -166,20 +170,29 @@ class CheckoutController extends Controller
         }
 
         if ($data['payment_method'] === 'upi_qr') {
-            $upiId = trim((string) store_setting('upi_id', ''));
-            $payeeName = trim((string) store_setting('upi_payee_name', store_setting('store_name', 'Safa Shop')));
+            $decodedPayload = (string) store_setting('qr_decoded_payload', '');
+            $parsedPayload = QrImageValidator::parseUpiPayload($decodedPayload);
+            $upiId = trim((string) store_setting('upi_id', '')) ?: $parsedPayload['upi_id'];
+            $payeeName = trim((string) store_setting('upi_payee_name', '')) ?: $parsedPayload['payee_name'] ?: trim((string) store_setting('store_name', 'Safa Shop'));
             $qrImage = (string) store_setting('qr_image_path', '');
             $amountStr = number_format((float) $order->total_amount, 2, '.', '');
 
-            $upiQuery = $upiId !== ''
-                ? http_build_query([
-                    'pa' => $upiId,
-                    'pn' => $payeeName,
-                    'am' => $amountStr,
-                    'cu' => 'INR',
-                    'tn' => 'Order '.$order->order_number,
-                ])
-                : '';
+            $upiParams = [];
+            if ($decodedPayload !== '' && stripos($decodedPayload, 'upi://pay') === 0) {
+                $qs = parse_url($decodedPayload, PHP_URL_QUERY);
+                if (is_string($qs) && $qs !== '') {
+                    parse_str($qs, $upiParams);
+                }
+            }
+            if ($upiId !== '') {
+                $upiParams['pa'] = $upiId;
+                $upiParams['pn'] = $payeeName;
+                $upiParams['am'] = $amountStr;
+                $upiParams['cu'] = 'INR';
+                $upiParams['tn'] = 'Order '.$order->order_number;
+            }
+
+            $upiQuery = ! empty($upiParams['pa']) ? http_build_query($upiParams) : '';
 
             return response()->json([
                 'ok' => true,
@@ -269,7 +282,18 @@ class CheckoutController extends Controller
         $data = $request->validate([
             'order_number' => 'required|string',
             'upi_transaction_id' => 'nullable|string|max:120',
+            'upi_launched' => 'nullable|boolean',
         ]);
+
+        $txId = trim((string) ($data['upi_transaction_id'] ?? ''));
+        $upiLaunched = $request->boolean('upi_launched');
+
+        if (strlen($txId) < 6 && ! $upiLaunched) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Please scan the QR code or complete payment in PhonePe / Google Pay / Paytm first, then enter your UTR or confirm.',
+            ], 422);
+        }
 
         $user = Auth::guard('web')->user();
         $order = Order::where('order_number', $data['order_number'])
@@ -279,7 +303,7 @@ class CheckoutController extends Controller
         $order->update([
             'payment_status' => 'paid',
             'order_status' => 'confirmed',
-            'upi_transaction_id' => trim((string) ($data['upi_transaction_id'] ?? '')) ?: 'UPI-CONFIRMED',
+            'upi_transaction_id' => $txId !== '' ? $txId : 'UPI-APP-CONFIRMED',
             'is_seen_by_admin' => false,
         ]);
 

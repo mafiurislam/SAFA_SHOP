@@ -48,22 +48,25 @@
 
                 <div class="row g-3 align-items-center">
                     <div class="col-md-8">
-                        <div class="adm-red-upload-box mb-3">
-                            <label class="form-label small fw-bold text-danger d-block mb-1" for="qrFileInput">Upload Payment QR Code Image</label>
+                        <div class="adm-red-upload-box mb-2">
+                            <label class="form-label small fw-bold text-danger d-block mb-1" for="qrFileInput">Upload Payment QR Code Image (QR Code Only) *</label>
                             <input type="file"
                                    name="qr_image_file"
                                    id="qrFileInput"
                                    class="adm-red-file-input"
                                    accept="image/*"
-                                   onchange="previewQrImage(this)">
+                                   onchange="validateAndPreviewQr(this)">
+                            <input type="hidden" name="qr_decoded_payload" id="qrDecodedPayload" value="{{ old('qr_decoded_payload', $settings['qr_decoded_payload'] ?? '') }}">
                         </div>
+                        <div id="qrClientError" class="alert alert-danger d-none py-2 px-3 small fw-semibold mb-2"></div>
+                        <div id="qrClientSuccess" class="alert alert-success d-none py-2 px-3 small fw-semibold mb-2"></div>
                         <div class="mb-2">
-                            <label class="form-label small fw-bold">Merchant UPI ID (For Auto-Open PhonePe / GPay / Paytm)</label>
-                            <input type="text" name="upi_id" value="{{ $settings['upi_id'] ?? '' }}" class="form-control form-control-sm" placeholder="e.g. 8421150928@ybl or shop@okaxis">
+                            <label class="form-label small fw-bold">Merchant UPI ID (Auto-filled from QR or enter manually)</label>
+                            <input type="text" name="upi_id" id="upiIdInput" value="{{ old('upi_id', $settings['upi_id'] ?? '') }}" class="form-control form-control-sm" placeholder="e.g. 8421150928@ybl or shop@okaxis">
                         </div>
                         <div>
                             <label class="form-label small fw-bold">Payee / Shop Name</label>
-                            <input type="text" name="upi_payee_name" value="{{ $settings['upi_payee_name'] ?? ($settings['store_name'] ?? 'Safa Shop') }}" class="form-control form-control-sm">
+                            <input type="text" name="upi_payee_name" id="upiPayeeInput" value="{{ old('upi_payee_name', $settings['upi_payee_name'] ?? ($settings['store_name'] ?? 'Safa Shop')) }}" class="form-control form-control-sm">
                         </div>
                     </div>
                     <div class="col-md-4 text-center">
@@ -165,22 +168,103 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('js/jsqr.js') }}"></script>
 <script>
-function previewQrImage(input) {
-    const toggle = document.getElementById('qrToggle');
-    if (toggle) toggle.checked = true;
+function decodeQrFromImage(imgEl) {
+    const scales = [1, 0.75, 0.5];
+    for (const s of scales) {
+        const w = Math.max(80, Math.round(imgEl.naturalWidth * s));
+        const h = Math.max(80, Math.round(imgEl.naturalHeight * s));
+        const pad = 20;
+        const canvas = document.createElement('canvas');
+        canvas.width = w + pad * 2;
+        canvas.height = h + pad * 2;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) continue;
 
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(imgEl, pad, pad, w, h);
+
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = window.jsQR ? window.jsQR(imgData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' }) : null;
+        if (code && code.data) {
+            return code.data;
+        }
+    }
+    return null;
+}
+
+function validateAndPreviewQr(input) {
+    const errBox = document.getElementById('qrClientError');
+    const okBox = document.getElementById('qrClientSuccess');
+    const payloadInput = document.getElementById('qrDecodedPayload');
     const card = document.getElementById('qrPreviewCard');
     const img = document.getElementById('qrPreviewImg');
     const label = document.getElementById('qrPreviewLabel');
     const emptyBox = document.getElementById('qrEmptyBox');
+    const toggle = document.getElementById('qrToggle');
 
-    if (input.files && input.files[0] && card && img) {
-        img.src = URL.createObjectURL(input.files[0]);
-        card.classList.remove('d-none');
-        if (emptyBox) emptyBox.classList.add('d-none');
-        if (label) label.textContent = 'Selected QR (Click Save)';
-    }
+    if (errBox) errBox.classList.add('d-none');
+    if (okBox) okBox.classList.add('d-none');
+
+    if (!input.files || !input.files[0]) return;
+
+    const fileUrl = URL.createObjectURL(input.files[0]);
+    const testImg = new Image();
+    testImg.onload = function () {
+        const decoded = decodeQrFromImage(testImg);
+        if (!decoded) {
+            input.value = '';
+            if (payloadInput) payloadInput.value = '';
+            if (errBox) {
+                errBox.textContent = 'Invalid file! Only a valid, scannable QR Code image can be uploaded. Normal photos or non-QR images are blocked.';
+                errBox.classList.remove('d-none');
+            }
+            if (card && !@json(!empty($settings['qr_image_path']))) {
+                card.classList.add('d-none');
+                if (emptyBox) emptyBox.classList.remove('d-none');
+            }
+            URL.revokeObjectURL(fileUrl);
+            return;
+        }
+
+        if (payloadInput) payloadInput.value = decoded;
+        if (toggle) toggle.checked = true;
+
+        if (/^upi:\/\/pay/i.test(decoded)) {
+            try {
+                const qs = decoded.split('?')[1] || '';
+                const params = new URLSearchParams(qs);
+                const pa = (params.get('pa') || '').trim();
+                const pn = (params.get('pn') || '').trim();
+                const upiEl = document.getElementById('upiIdInput');
+                const payeeEl = document.getElementById('upiPayeeInput');
+                if (upiEl && pa) upiEl.value = pa;
+                if (payeeEl && pn) payeeEl.value = pn;
+            } catch (e) {}
+        }
+
+        if (okBox) {
+            okBox.textContent = '✓ Valid scannable QR Code verified! Click Save below to apply.';
+            okBox.classList.remove('d-none');
+        }
+        if (card && img) {
+            img.src = fileUrl;
+            card.classList.remove('d-none');
+            if (emptyBox) emptyBox.classList.add('d-none');
+            if (label) label.textContent = 'Verified QR (Click Save)';
+        }
+    };
+    testImg.onerror = function () {
+        input.value = '';
+        if (errBox) {
+            errBox.textContent = 'Could not read image. Please upload a valid QR Code PNG or JPG.';
+            errBox.classList.remove('d-none');
+        }
+        URL.revokeObjectURL(fileUrl);
+    };
+    testImg.src = fileUrl;
 }
 </script>
 @endpush

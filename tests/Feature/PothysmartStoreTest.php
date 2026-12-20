@@ -10,6 +10,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class PothysmartStoreTest extends TestCase
@@ -291,12 +292,35 @@ class PothysmartStoreTest extends TestCase
             ->assertSee('Kalna Station Road, Purba Burdwan')
             ->assertSee('9000011111');
 
-        // Turn COD & Razorpay OFF and turn QR Code / UPI ON -> verify only QR / UPI appears on checkout
+        // Uploading a normal non-QR image to QR Code field must be rejected
+        $fakePhoto = UploadedFile::fake()->image('normal_photo.png', 200, 200);
         $this->post('/admin/integrations', [
             'qr_enabled' => '1',
-            'upi_id' => '8421150928@ybl',
-            'upi_payee_name' => 'Safa Shop',
-        ])->assertRedirect();
+            'qr_image_file' => $fakePhoto,
+        ])->assertSessionHasErrors('qr_image_file');
+
+        // Uploading a valid QR-structured image succeeds and auto-extracts UPI ID from decoded payload
+        $qrTmp = tempnam(sys_get_temp_dir(), 'qr_').'.png';
+        $qrImg = imagecreatetruecolor(210, 210);
+        $white = imagecolorallocate($qrImg, 255, 255, 255);
+        $black = imagecolorallocate($qrImg, 0, 0, 0);
+        imagefill($qrImg, 0, 0, $white);
+        foreach ([[14, 14], [140, 14], [14, 140]] as [$fx, $fy]) {
+            imagefilledrectangle($qrImg, $fx, $fy, $fx + 55, $fy + 55, $black);
+            imagefilledrectangle($qrImg, $fx + 8, $fy + 8, $fx + 47, $fy + 47, $white);
+            imagefilledrectangle($qrImg, $fx + 16, $fy + 16, $fx + 39, $fy + 39, $black);
+        }
+        imagepng($qrImg, $qrTmp);
+        $validQrUpload = new UploadedFile($qrTmp, 'merchant_qr.png', 'image/png', null, true);
+
+        $this->post('/admin/integrations', [
+            'qr_enabled' => '1',
+            'qr_image_file' => $validQrUpload,
+            'qr_decoded_payload' => 'upi://pay?pa=8421150928@ybl&pn=Safa%20Shop',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        @unlink($qrTmp);
+
+        $this->assertEquals('8421150928@ybl', SiteSetting::getValue('upi_id'));
 
         $this->get('/checkout')
             ->assertOk()
@@ -304,7 +328,7 @@ class PothysmartStoreTest extends TestCase
             ->assertDontSee('Pay Online via Razorpay')
             ->assertSee('Pay via QR Code / UPI App');
 
-        // Place UPI/QR order and confirm payment
+        // Place UPI/QR order and verify auto UPI deep links & confirmation guard
         $qrRes = $this->postJson('/checkout/place-order', [
             'delivery_type' => 'delivery',
             'payment_method' => 'upi_qr',
@@ -312,8 +336,15 @@ class PothysmartStoreTest extends TestCase
         $qrRes->assertOk()
             ->assertJsonPath('payment_method', 'upi_qr')
             ->assertJsonPath('upi_id', '8421150928@ybl');
+        $this->assertStringStartsWith('upi://pay?', (string) $qrRes->json('upi_link'));
 
         $orderNum = $qrRes->json('order_number');
+
+        // Cannot confirm without launching UPI app or providing UTR
+        $this->postJson('/checkout/upi/confirm', [
+            'order_number' => $orderNum,
+        ])->assertStatus(422);
+
         $this->postJson('/checkout/upi/confirm', [
             'order_number' => $orderNum,
             'upi_transaction_id' => 'UTR987654321',

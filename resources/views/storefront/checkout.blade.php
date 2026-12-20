@@ -192,24 +192,32 @@
                 </div>
 
                 <!-- Direct Mobile UPI App Buttons -->
-                <div id="qrMobileAppsWrap" class="mb-4 d-none">
-                    <div class="small fw-bold text-dark mb-2">Tap to Pay Directly Using Any App on Your Phone:</div>
+                <div id="qrMobileAppsWrap" class="mb-3 d-none">
+                    <a id="btnPayNowAuto" href="#" class="btn btn-primary w-100 py-2 fw-bold mb-2 d-flex align-items-center justify-content-center gap-2" data-upi-launch>
+                        <span class="material-symbols-outlined" style="font-size:19px;">account_balance_wallet</span>
+                        <span>Pay Now (Auto-Open UPI App)</span>
+                    </a>
+                    <div class="small text-muted mb-2">Or choose an app directly:</div>
                     <div class="d-flex flex-wrap justify-content-center gap-2">
-                        <a id="btnPayGpay" href="#" class="btn btn-outline-dark btn-sm fw-bold px-3">Google Pay</a>
-                        <a id="btnPayPhonepe" href="#" class="btn btn-outline-primary btn-sm fw-bold px-3">PhonePe</a>
-                        <a id="btnPayPaytm" href="#" class="btn btn-outline-info text-dark btn-sm fw-bold px-3">Paytm</a>
-                        <a id="btnPayAnyUpi" href="#" class="btn btn-success btn-sm fw-bold px-3">Open UPI App</a>
+                        <a id="btnPayPhonepe" href="#" class="btn btn-outline-primary btn-sm fw-bold px-3" data-upi-launch>PhonePe</a>
+                        <a id="btnPayGpay" href="#" class="btn btn-outline-dark btn-sm fw-bold px-3" data-upi-launch>Google Pay</a>
+                        <a id="btnPayPaytm" href="#" class="btn btn-outline-info text-dark btn-sm fw-bold px-3" data-upi-launch>Paytm</a>
+                        <a id="btnPayAnyUpi" href="#" class="btn btn-outline-success btn-sm fw-bold px-3" data-upi-launch>Other UPI</a>
                     </div>
                 </div>
 
-                <div class="text-start mb-3">
-                    <label class="form-label small fw-semibold">UPI Transaction / UTR Reference (Optional)</label>
-                    <input type="text" id="qrUtrInput" class="form-control form-control-sm" placeholder="e.g. 435218904321">
+                <div class="text-start mb-2">
+                    <label class="form-label small fw-semibold">UPI Transaction / UTR Reference (Required if scanned from another phone)</label>
+                    <input type="text" id="qrUtrInput" class="form-control form-control-sm" placeholder="Enter 12-digit UTR / Transaction ID">
+                </div>
+
+                <div id="qrPaymentLockHint" class="small text-danger fw-semibold mb-3">
+                    Scan the QR code (and enter UTR) or tap Pay Now via your UPI app to unlock order confirmation.
                 </div>
 
                 <div id="qrConfirmErr" class="alert alert-danger d-none py-2 small"></div>
 
-                <button type="button" id="btnConfirmUpiPaid" class="btn btn-success w-100 py-3 fw-bold fs-6 shadow-sm">
+                <button type="button" id="btnConfirmUpiPaid" class="btn btn-success w-100 py-3 fw-bold fs-6 shadow-sm" disabled>
                     ✓ Payment Completed — Confirm Order
                 </button>
             </div>
@@ -224,6 +232,43 @@
 @endif
 <script>
 let activeQrOrderNumber = '';
+let upiAppLaunched = false;
+
+function refreshConfirmUpiState() {
+    const confirmBtn = document.getElementById('btnConfirmUpiPaid');
+    const lockHint = document.getElementById('qrPaymentLockHint');
+    const utrVal = (document.getElementById('qrUtrInput')?.value || '').trim();
+    const canConfirm = upiAppLaunched || utrVal.length >= 6;
+    if (confirmBtn) confirmBtn.disabled = !canConfirm;
+    if (lockHint) lockHint.classList.toggle('d-none', canConfirm);
+}
+
+function markUpiAppLaunched() {
+    setTimeout(() => {
+        upiAppLaunched = true;
+        refreshConfirmUpiState();
+    }, 1500);
+}
+
+document.querySelectorAll('[data-upi-launch]').forEach((link) => {
+    link.addEventListener('click', () => {
+        markUpiAppLaunched();
+    });
+});
+
+document.getElementById('qrUtrInput')?.addEventListener('input', refreshConfirmUpiState);
+
+window.addEventListener('focus', () => {
+    if (activeQrOrderNumber && upiAppLaunched) {
+        refreshConfirmUpiState();
+    }
+});
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && activeQrOrderNumber && upiAppLaunched) {
+        refreshConfirmUpiState();
+    }
+});
 
 function resetPlaceBtn() {
     const btn = document.getElementById('pmPlaceOrderBtn');
@@ -261,6 +306,11 @@ document.getElementById('pmCheckoutForm')?.addEventListener('submit', async (e) 
 
         if (data.payment_method === 'upi_qr') {
             activeQrOrderNumber = data.order_number;
+            upiAppLaunched = false;
+            const utrEl = document.getElementById('qrUtrInput');
+            if (utrEl) utrEl.value = '';
+            refreshConfirmUpiState();
+
             document.getElementById('qrOrderNum').textContent = data.order_number;
             document.getElementById('qrAmountText').textContent = data.amount;
 
@@ -279,6 +329,7 @@ document.getElementById('pmCheckoutForm')?.addEventListener('submit', async (e) 
                 document.getElementById('qrUpiIdText').textContent = data.upi_id;
                 upiInfo.classList.remove('d-none');
                 appsWrap.classList.remove('d-none');
+                document.getElementById('btnPayNowAuto').href = data.upi_link;
                 document.getElementById('btnPayGpay').href = data.gpay_link;
                 document.getElementById('btnPayPhonepe').href = data.phonepe_link;
                 document.getElementById('btnPayPaytm').href = data.paytm_link;
@@ -290,9 +341,10 @@ document.getElementById('pmCheckoutForm')?.addEventListener('submit', async (e) 
 
             new bootstrap.Modal(document.getElementById('pmQrPayModal')).show();
 
-            // On mobile devices, automatically trigger installed UPI app scanner/payment screen
+            // On mobile devices, automatically open installed UPI app (single app opens directly; multiple apps show OS chooser)
             const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
             if (isMobile && data.upi_link) {
+                markUpiAppLaunched();
                 setTimeout(() => { window.location.href = data.upi_link; }, 350);
             }
             return;
@@ -355,7 +407,8 @@ document.getElementById('btnConfirmUpiPaid')?.addEventListener('click', async ()
             },
             body: JSON.stringify({
                 order_number: activeQrOrderNumber,
-                upi_transaction_id: document.getElementById('qrUtrInput')?.value || ''
+                upi_transaction_id: document.getElementById('qrUtrInput')?.value || '',
+                upi_launched: upiAppLaunched
             })
         });
         const data = await res.json();

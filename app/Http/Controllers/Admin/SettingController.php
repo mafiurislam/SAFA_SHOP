@@ -7,6 +7,7 @@ use App\Models\DeliveryArea;
 use App\Models\SiteSetting;
 use App\Services\RazorpayService;
 use App\Services\ShiprocketService;
+use App\Support\QrImageValidator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -100,6 +101,7 @@ class SettingController extends Controller
     {
         $request->validate([
             'qr_image_file' => 'nullable|image|max:4096',
+            'qr_decoded_payload' => 'nullable|string|max:1000',
             'upi_id' => 'nullable|string|max:120',
             'upi_payee_name' => 'nullable|string|max:120',
         ]);
@@ -110,8 +112,33 @@ class SettingController extends Controller
         $shiprocketPassword = trim((string) $request->input('shiprocket_password', ''));
 
         $qrImagePath = (string) store_setting('qr_image_path', '');
+        $qrDecodedPayload = trim((string) $request->input('qr_decoded_payload', (string) store_setting('qr_decoded_payload', '')));
+
         if ($request->hasFile('qr_image_file')) {
-            $qrImagePath = store_upload_public_file($request->file('qr_image_file'), 'site');
+            $qrFile = $request->file('qr_image_file');
+            $binary = (string) @file_get_contents($qrFile->getRealPath());
+
+            if (! QrImageValidator::isValidQrImage($binary)) {
+                return back()
+                    ->withErrors(['qr_image_file' => 'Invalid file! Only a valid, scannable QR Code image can be uploaded. Normal photos or non-QR images are not allowed.'])
+                    ->withInput();
+            }
+
+            $qrImagePath = store_upload_public_file($qrFile, 'site');
+        }
+
+        $parsedUpi = QrImageValidator::parseUpiPayload($qrDecodedPayload);
+        $upiId = trim((string) $request->input('upi_id', ''));
+        if ($upiId === '' && $parsedUpi['upi_id'] !== '') {
+            $upiId = $parsedUpi['upi_id'];
+        }
+
+        $upiPayeeName = trim((string) $request->input('upi_payee_name', ''));
+        if ($upiPayeeName === '' && $parsedUpi['payee_name'] !== '') {
+            $upiPayeeName = $parsedUpi['payee_name'];
+        }
+        if ($upiPayeeName === '') {
+            $upiPayeeName = (string) store_setting('store_name', 'Safa Shop');
         }
 
         SiteSetting::setMany([
@@ -121,8 +148,9 @@ class SettingController extends Controller
             'razorpay_key_secret' => $razorpayKeySecret,
             'qr_enabled' => $request->boolean('qr_enabled') ? '1' : '0',
             'qr_image_path' => $qrImagePath,
-            'upi_id' => trim((string) $request->input('upi_id', '')),
-            'upi_payee_name' => trim((string) $request->input('upi_payee_name', store_setting('store_name', 'Safa Shop'))),
+            'qr_decoded_payload' => $qrDecodedPayload,
+            'upi_id' => $upiId,
+            'upi_payee_name' => $upiPayeeName,
             'shiprocket_enabled' => $request->boolean('shiprocket_enabled') ? '1' : '0',
             'shiprocket_email' => $shiprocketEmail,
             'shiprocket_password' => $shiprocketPassword,
