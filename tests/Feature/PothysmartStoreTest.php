@@ -323,5 +323,43 @@ class PothysmartStoreTest extends TestCase
             'order_status' => 'confirmed',
             'upi_transaction_id' => 'UTR987654321',
         ]);
+
+        // Admin dashboard & orders list expose View / Confirm, Delete confirmation, and no-store cache headers
+        $orderModel = Order::where('order_number', $orderNum)->firstOrFail();
+
+        $dashRes = $this->get('/admin/dashboard');
+        $dashRes->assertOk()
+            ->assertSee('View / Confirm')
+            ->assertSee('Confirm Delete Order');
+        $this->assertStringContainsString('no-store', (string) $dashRes->headers->get('Cache-Control'));
+
+        $this->get('/admin/orders')
+            ->assertOk()
+            ->assertSee('View / Confirm')
+            ->assertSee('data-delete-order-url');
+
+        $this->get('/admin/orders/'.$orderModel->id)
+            ->assertOk()
+            ->assertSee('Back')
+            ->assertSee('Quick Order Status');
+
+        // Instant JSON status update works cleanly
+        $this->postJson('/admin/orders/'.$orderModel->id.'/status', [
+            'order_status' => 'delivered',
+            'payment_status' => 'paid',
+        ])->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('order_status', 'delivered')
+            ->assertJsonPath('payment_status', 'paid');
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $orderModel->id,
+            'order_status' => 'delivered',
+        ]);
+
+        // Deleting order removes it and its items
+        $this->delete('/admin/orders/'.$orderModel->id)->assertRedirect();
+        $this->assertDatabaseMissing('orders', ['id' => $orderModel->id]);
+        $this->assertDatabaseMissing('order_items', ['order_id' => $orderModel->id]);
     }
 }

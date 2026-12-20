@@ -85,6 +85,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/orders/mark-all-seen', [AdminOrderController::class, 'markAllSeen'])->name('orders.mark_seen');
         Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
         Route::post('/orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.status');
+        Route::delete('/orders/{order}', [AdminOrderController::class, 'destroy'])->name('orders.destroy');
         Route::post('/orders/{order}/shiprocket', [AdminOrderController::class, 'pushShiprocket'])->name('orders.shiprocket');
 
         // Products

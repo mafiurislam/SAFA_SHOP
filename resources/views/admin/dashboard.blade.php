@@ -84,7 +84,9 @@
                         </tr>
                     </thead>
                     <tbody>
+                        @php($palette = \App\Models\Order::statusPalette())
                         @forelse($recentOrders as $order)
+                            @php($stMeta = $palette[$order->order_status] ?? $palette['pending'])
                             <tr class="{{ !$order->is_seen_by_admin ? 'table-danger' : '' }}">
                                 <td class="fw-bold">
                                     @if(!$order->is_seen_by_admin)
@@ -99,12 +101,21 @@
                                 <td><span class="badge bg-secondary">{{ strtoupper($order->payment_method) }}</span></td>
                                 <td class="fw-bold text-success">₹{{ format_inr($order->total_amount) }}</td>
                                 <td>
-                                    <span class="badge bg-{{ $order->order_status === 'delivered' ? 'success' : ($order->order_status === 'pending' ? 'danger' : 'primary') }}">
-                                        {{ ucfirst($order->order_status) }}
+                                    <span class="badge {{ $stMeta['badge'] }}">
+                                        {{ $stMeta['label'] }}
                                     </span>
                                 </td>
-                                <td class="text-end">
-                                    <a href="{{ route('admin.orders.show', $order) }}" class="btn btn-sm btn-outline-dark">Manage</a>
+                                <td class="text-end text-nowrap">
+                                    <div class="d-inline-flex align-items-center gap-1">
+                                        <a href="{{ route('admin.orders.show', $order) }}" class="btn btn-sm btn-success fw-semibold">View / Confirm</a>
+                                        <button type="button"
+                                                class="btn btn-sm btn-danger fw-semibold"
+                                                data-delete-order-url="{{ route('admin.orders.destroy', $order) }}"
+                                                data-delete-order-number="#{{ $order->order_number }}"
+                                                data-delete-order-customer="{{ $order->customer_name }}">
+                                            Delete
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         @empty

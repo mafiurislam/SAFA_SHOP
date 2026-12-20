@@ -43,7 +43,9 @@
                 </tr>
             </thead>
             <tbody>
+                @php($palette = \App\Models\Order::statusPalette())
                 @forelse($orders as $order)
+                    @php($stMeta = $palette[$order->order_status] ?? $palette['pending'])
                     <tr class="{{ !$order->is_seen_by_admin ? 'table-danger' : '' }}">
                         <td class="fw-bold">
                             @if(!$order->is_seen_by_admin)
@@ -60,15 +62,24 @@
                         <td class="fw-bold text-success">₹{{ format_inr($order->total_amount) }}</td>
                         <td>
                             <span class="badge bg-dark">{{ strtoupper($order->payment_method) }}</span>
-                            <span class="badge bg-{{ $order->payment_status === 'paid' ? 'success' : 'warning text-dark' }}">{{ ucfirst($order->payment_status) }}</span>
+                            <span class="badge bg-{{ $order->payment_status === 'paid' ? 'success' : ($order->payment_status === 'failed' ? 'danger' : 'warning text-dark') }}">{{ ucfirst($order->payment_status) }}</span>
                         </td>
                         <td>
-                            <span class="badge bg-{{ $order->order_status === 'delivered' ? 'success' : ($order->order_status === 'pending' ? 'danger' : ($order->order_status === 'cancelled' ? 'secondary' : 'primary')) }}">
-                                {{ ucfirst($order->order_status) }}
+                            <span class="badge {{ $stMeta['badge'] }}">
+                                {{ $stMeta['label'] }}
                             </span>
                         </td>
-                        <td>
-                            <a href="{{ route('admin.orders.show', $order) }}" class="btn btn-sm btn-success fw-semibold">View / Confirm</a>
+                        <td class="text-nowrap">
+                            <div class="d-inline-flex align-items-center gap-1">
+                                <a href="{{ route('admin.orders.show', $order) }}" class="btn btn-sm btn-success fw-semibold">View / Confirm</a>
+                                <button type="button"
+                                        class="btn btn-sm btn-danger fw-semibold"
+                                        data-delete-order-url="{{ route('admin.orders.destroy', $order) }}"
+                                        data-delete-order-number="#{{ $order->order_number }}"
+                                        data-delete-order-customer="{{ $order->customer_name }}">
+                                    Delete
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 @empty

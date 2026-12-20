@@ -275,6 +275,33 @@
     </div>
 </div>
 
+<!-- Confirm Delete Order Modal (2-step safety confirmation) -->
+<div class="modal fade" id="admDeleteOrderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-danger text-white border-0">
+                <h6 class="modal-title fw-bold d-flex align-items-center gap-2">
+                    <span class="material-symbols-outlined">warning</span>
+                    <span>Confirm Delete Order</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-2 fw-semibold text-dark" id="admDeleteOrderPrompt">Are you sure you want to delete this order?</p>
+                <p class="small text-muted mb-0">Once you click <strong>Yes, Delete</strong>, this order and its items will be permanently removed.</p>
+            </div>
+            <div class="modal-footer border-0 pt-0 px-4 pb-4 d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-light border fw-semibold px-3" data-bs-dismiss="modal">No, Cancel</button>
+                <form method="POST" action="" id="admDeleteOrderForm" class="m-0">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger fw-bold px-3">Yes, Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Live New Order Toast -->
 <div class="position-fixed bottom-0 end-0 p-3" style="z-index:1080;">
     <div id="admNewOrderToast" class="toast border-0 shadow-lg" role="alert">
@@ -366,6 +393,31 @@ async function pollOrderNotifications() {
     } catch (e) {}
 }
 setInterval(pollOrderNotifications, 12000);
+
+window.addEventListener('pageshow', function (event) {
+    if (event.persisted) {
+        window.location.reload();
+    }
+});
+
+document.addEventListener('click', function (event) {
+    const trigger = event.target.closest('[data-delete-order-url]');
+    if (!trigger) return;
+
+    const modalEl = document.getElementById('admDeleteOrderModal');
+    const formEl = document.getElementById('admDeleteOrderForm');
+    const promptEl = document.getElementById('admDeleteOrderPrompt');
+    if (!modalEl || !formEl || !promptEl) return;
+
+    const orderNum = trigger.getAttribute('data-delete-order-number') || '';
+    const customer = trigger.getAttribute('data-delete-order-customer') || '';
+    formEl.setAttribute('action', trigger.getAttribute('data-delete-order-url'));
+    promptEl.textContent = customer
+        ? `Confirm delete Order ${orderNum} (${customer})?`
+        : `Confirm delete Order ${orderNum}?`;
+
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+});
 </script>
 @stack('scripts')
 </body>

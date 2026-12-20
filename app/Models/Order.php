@@ -59,4 +59,57 @@ class Order extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    /**
+     * Shared status badge and button styling metadata for admin views.
+     *
+     * @return array<string, array{label: string, badge: string, color: string, soft: string, icon: string}>
+     */
+    public static function statusPalette(): array
+    {
+        return [
+            'pending' => [
+                'label' => 'Pending',
+                'badge' => 'bg-warning text-dark',
+                'color' => '#d97706',
+                'soft' => '#fef3c7',
+                'icon' => 'schedule',
+            ],
+            'confirmed' => [
+                'label' => 'Confirmed',
+                'badge' => 'bg-primary text-white',
+                'color' => '#2563eb',
+                'soft' => '#dbeafe',
+                'icon' => 'thumb_up',
+            ],
+            'packed' => [
+                'label' => 'Packed',
+                'badge' => 'bg-info text-dark',
+                'color' => '#7c3aed',
+                'soft' => '#ede9fe',
+                'icon' => 'inventory_2',
+            ],
+            'shipped' => [
+                'label' => 'Shipped',
+                'badge' => 'bg-info text-white',
+                'color' => '#0891b2',
+                'soft' => '#cffafe',
+                'icon' => 'local_shipping',
+            ],
+            'delivered' => [
+                'label' => 'Delivered',
+                'badge' => 'bg-success text-white',
+                'color' => '#16a34a',
+                'soft' => '#dcfce7',
+                'icon' => 'check_circle',
+            ],
+            'cancelled' => [
+                'label' => 'Cancelled',
+                'badge' => 'bg-danger text-white',
+                'color' => '#dc2626',
+                'soft' => '#fee2e2',
+                'icon' => 'cancel',
+            ],
+        ];
+    }
 }

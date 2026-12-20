@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\ShiprocketService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -57,7 +58,7 @@ class OrderController extends Controller
         return view('admin.orders.show', compact('order', 'shiprocketConfigured'));
     }
 
-    public function updateStatus(Request $request, Order $order): RedirectResponse
+    public function updateStatus(Request $request, Order $order): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'order_status' => 'required|in:pending,confirmed,packed,shipped,delivered,cancelled',
@@ -70,7 +71,42 @@ class OrderController extends Controller
             'is_seen_by_admin' => true,
         ]);
 
-        return back()->with('success', 'Order #'.$order->order_number.' updated to '.ucfirst($data['order_status']).'.');
+        $message = 'Order #'.$order->order_number.' updated to '.ucfirst($order->order_status).'.';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'order_status' => $order->order_status,
+                'payment_status' => $order->payment_status,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
+    }
+
+    public function destroy(Request $request, Order $order): RedirectResponse|JsonResponse
+    {
+        $orderNumber = $order->order_number;
+        $orderId = $order->id;
+        $order->items()->delete();
+        $order->delete();
+
+        $message = 'Order #'.$orderNumber.' deleted successfully.';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+            ]);
+        }
+
+        $previous = (string) url()->previous();
+        if (str_contains($previous, '/admin/orders/'.$orderId)) {
+            return redirect()->route('admin.orders.index')->with('success', $message);
+        }
+
+        return back()->with('success', $message);
     }
 
     public function pushShiprocket(Order $order, ShiprocketService $shiprocket): RedirectResponse
