@@ -321,6 +321,16 @@ class PothysmartStoreTest extends TestCase
         @unlink($qrTmp);
 
         $this->assertEquals('8421150928@ybl', SiteSetting::getValue('upi_id'));
+        $savedQrPath = (string) SiteSetting::getValue('qr_image_path');
+        $this->assertNotEmpty($savedQrPath);
+
+        // Re-running seeder during deploy must preserve uploaded QR & UPI settings
+        $this->seed(DatabaseSeeder::class);
+        $this->assertEquals($savedQrPath, SiteSetting::getValue('qr_image_path'));
+        $this->assertEquals('8421150928@ybl', SiteSetting::getValue('upi_id'));
+
+        $freshVariant = Product::with('variants')->first()->variants->first();
+        $this->postJson('/cart/add', ['variant_id' => $freshVariant->id, 'quantity' => 1])->assertOk();
 
         $this->get('/checkout')
             ->assertOk()

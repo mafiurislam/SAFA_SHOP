@@ -58,6 +58,9 @@
                                    onchange="validateAndPreviewQr(this)">
                             <input type="hidden" name="qr_decoded_payload" id="qrDecodedPayload" value="{{ old('qr_decoded_payload', $settings['qr_decoded_payload'] ?? '') }}">
                         </div>
+                        @error('qr_image_file')
+                            <div class="alert alert-danger py-2 px-3 small fw-semibold mb-2">{{ $message }}</div>
+                        @enderror
                         <div id="qrClientError" class="alert alert-danger d-none py-2 px-3 small fw-semibold mb-2"></div>
                         <div id="qrClientSuccess" class="alert alert-success d-none py-2 px-3 small fw-semibold mb-2"></div>
                         <div class="mb-2">
@@ -171,25 +174,40 @@
 <script src="{{ asset('js/jsqr.js') }}"></script>
 <script>
 function decodeQrFromImage(imgEl) {
-    const scales = [1, 0.75, 0.5];
-    for (const s of scales) {
-        const w = Math.max(80, Math.round(imgEl.naturalWidth * s));
-        const h = Math.max(80, Math.round(imgEl.naturalHeight * s));
-        const pad = 20;
-        const canvas = document.createElement('canvas');
-        canvas.width = w + pad * 2;
-        canvas.height = h + pad * 2;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (!ctx) continue;
+    if (!window.jsQR) return null;
 
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(imgEl, pad, pad, w, h);
+    const attempts = [
+        { sx: 0, sy: 0, sw: imgEl.naturalWidth, sh: imgEl.naturalHeight, scales: [1, 0.75, 0.5, 0.35] },
+        {
+            sx: Math.round(imgEl.naturalWidth * 0.1),
+            sy: Math.round(imgEl.naturalHeight * 0.15),
+            sw: Math.round(imgEl.naturalWidth * 0.8),
+            sh: Math.round(imgEl.naturalHeight * 0.7),
+            scales: [1, 0.7],
+        },
+    ];
 
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const code = window.jsQR ? window.jsQR(imgData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' }) : null;
-        if (code && code.data) {
-            return code.data;
+    for (const region of attempts) {
+        if (region.sw < 40 || region.sh < 40) continue;
+        for (const s of region.scales) {
+            const w = Math.max(80, Math.round(region.sw * s));
+            const h = Math.max(80, Math.round(region.sh * s));
+            const pad = 24;
+            const canvas = document.createElement('canvas');
+            canvas.width = w + pad * 2;
+            canvas.height = h + pad * 2;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (!ctx) continue;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(imgEl, region.sx, region.sy, region.sw, region.sh, pad, pad, w, h);
+
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = window.jsQR(imgData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
+            if (code && code.data) {
+                return code.data;
+            }
         }
     }
     return null;

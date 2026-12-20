@@ -15,6 +15,7 @@ use App\Models\ProductVariant;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -49,7 +50,7 @@ class DatabaseSeeder extends Seeder
 
     private function seedSettings(): void
     {
-        SiteSetting::setMany([
+        $defaults = [
             'store_name' => 'Safa Shop',
             'logo_path' => '/images/store/safa_logo.jpg',
             'favicon_path' => '/images/store/safa_logo.jpg',
@@ -82,7 +83,16 @@ class DatabaseSeeder extends Seeder
             'policy_refund' => 'Damaged, expired, or missing items are eligible for instant replacement or refund within 24 hours of delivery. Contact 8421150928 for immediate support.',
             'policy_shipping' => 'Orders placed before 6 PM are delivered same day or next day across Begpur, Kalna, and Purba Burdwan service zones. Store pickup is also available.',
             'policy_terms' => 'Prices of fresh fruits and vegetables are subject to daily market fluctuations. By placing an order on Safa Shop, you agree to our standard delivery terms.',
-        ]);
+        ];
+
+        foreach ($defaults as $key => $value) {
+            SiteSetting::firstOrCreate(
+                ['key' => $key],
+                ['value' => $value]
+            );
+        }
+
+        Cache::forget('site_settings_all');
     }
 
     private function seedDeliveryAreas(): void

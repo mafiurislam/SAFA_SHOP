@@ -112,7 +112,7 @@ class SettingController extends Controller
         $shiprocketPassword = trim((string) $request->input('shiprocket_password', ''));
 
         $qrImagePath = (string) store_setting('qr_image_path', '');
-        $qrDecodedPayload = trim((string) $request->input('qr_decoded_payload', (string) store_setting('qr_decoded_payload', '')));
+        $qrDecodedPayload = trim((string) $request->input('qr_decoded_payload', ''));
 
         if ($request->hasFile('qr_image_file')) {
             $qrFile = $request->file('qr_image_file');
@@ -125,6 +125,8 @@ class SettingController extends Controller
             }
 
             $qrImagePath = store_upload_public_file($qrFile, 'site');
+        } elseif ($qrDecodedPayload === '') {
+            $qrDecodedPayload = (string) store_setting('qr_decoded_payload', '');
         }
 
         $parsedUpi = QrImageValidator::parseUpiPayload($qrDecodedPayload);

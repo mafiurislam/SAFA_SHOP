@@ -24,7 +24,7 @@ class QrImageValidator
             return false;
         }
 
-        $maxDim = 360;
+        $maxDim = 800;
         $scale = min(1.0, $maxDim / max($origW, $origH));
         $w = max(40, (int) round($origW * $scale));
         $h = max(40, (int) round($origH * $scale));
@@ -34,8 +34,17 @@ class QrImageValidator
         imagecopyresampled($img, $src, 0, 0, 0, 0, $w, $h, $origW, $origH);
 
         $gray = self::toGrayscaleGrid($img, $w, $h);
-        $threshold = self::otsuThreshold($gray, $w, $h);
-        $centers = self::findFinderCenters($gray, $w, $h, $threshold);
+
+        // Try local block-adaptive threshold first (handles PhonePe/GPay/Paytm posters with colored headers),
+        // then fallback to global Otsu threshold.
+        $localThresholds = self::computeBlockThresholds($gray, $w, $h, 16);
+        $centers = self::findFinderCenters($gray, $w, $h, $localThresholds, null);
+        if (self::hasValidFinderTriangle($centers)) {
+            return true;
+        }
+
+        $globalThreshold = self::otsuThreshold($gray, $w, $h);
+        $centers = self::findFinderCenters($gray, $w, $h, null, $globalThreshold);
 
         return self::hasValidFinderTriangle($centers);
     }
@@ -84,6 +93,70 @@ class QrImageValidator
         }
 
         return $grid;
+    }
+
+    /**
+     * Compute per-block midpoint thresholds using min/max luminance in each block neighborhood.
+     *
+     * @param  array<int, array<int, int>>  $gray
+     * @return array{block: int, cols: int, rows: int, map: array<int, array<int, int>>}
+     */
+    private static function computeBlockThresholds(array $gray, int $w, int $h, int $blockSize): array
+    {
+        $cols = max(1, (int) ceil($w / $blockSize));
+        $rows = max(1, (int) ceil($h / $blockSize));
+        $blockAvg = [];
+
+        for ($by = 0; $by < $rows; $by++) {
+            $y0 = $by * $blockSize;
+            $y1 = min($h, $y0 + $blockSize);
+            for ($bx = 0; $bx < $cols; $bx++) {
+                $x0 = $bx * $blockSize;
+                $x1 = min($w, $x0 + $blockSize);
+
+                $min = 255;
+                $max = 0;
+                $sum = 0;
+                $cnt = 0;
+                for ($y = $y0; $y < $y1; $y += 2) {
+                    $row = $gray[$y];
+                    for ($x = $x0; $x < $x1; $x += 2) {
+                        $v = $row[$x];
+                        if ($v < $min) {
+                            $min = $v;
+                        }
+                        if ($v > $max) {
+                            $max = $v;
+                        }
+                        $sum += $v;
+                        $cnt++;
+                    }
+                }
+                $avg = $cnt > 0 ? (int) ($sum / $cnt) : 128;
+                $blockAvg[$by][$bx] = ($max - $min > 24) ? (int) (($min + $max) / 2) : $avg;
+            }
+        }
+
+        $map = [];
+        for ($by = 0; $by < $rows; $by++) {
+            for ($bx = 0; $bx < $cols; $bx++) {
+                $sum = 0;
+                $cnt = 0;
+                for ($dy = -1; $dy <= 1; $dy++) {
+                    for ($dx = -1; $dx <= 1; $dx++) {
+                        $ny = $by + $dy;
+                        $nx = $bx + $dx;
+                        if (isset($blockAvg[$ny][$nx])) {
+                            $sum += $blockAvg[$ny][$nx];
+                            $cnt++;
+                        }
+                    }
+                }
+                $map[$by][$bx] = $cnt > 0 ? (int) ($sum / $cnt) : 128;
+            }
+        }
+
+        return ['block' => $blockSize, 'cols' => $cols, 'rows' => $rows, 'map' => $map];
     }
 
     /**
@@ -137,19 +210,25 @@ class QrImageValidator
      * Detect 2D QR finder pattern centers matching 1:1:3:1:1 horizontally and vertically.
      *
      * @param  array<int, array<int, int>>  $gray
+     * @param  array{block: int, cols: int, rows: int, map: array<int, array<int, int>>}|null  $local
      * @return array<int, array{x: float, y: float, module: float}>
      */
-    private static function findFinderCenters(array $gray, int $w, int $h, int $threshold): array
+    private static function findFinderCenters(array $gray, int $w, int $h, ?array $local, ?int $globalThreshold): array
     {
         $centers = [];
+        $step = ($w > 450 || $h > 450) ? 3 : 2;
+        $block = $local['block'] ?? 16;
+        $map = $local['map'] ?? [];
 
-        for ($y = 0; $y < $h; $y += 2) {
+        for ($y = 0; $y < $h; $y += $step) {
             $counts = [0, 0, 0, 0, 0];
             $state = 0;
             $row = $gray[$y];
+            $by = intdiv($y, $block);
 
             for ($x = 0; $x < $w; $x++) {
-                $isDark = $row[$x] <= $threshold;
+                $th = $local !== null ? ($map[$by][intdiv($x, $block)] ?? 128) : ($globalThreshold ?? 128);
+                $isDark = $row[$x] <= $th;
 
                 if ($isDark) {
                     if (($state & 1) === 1) {
@@ -162,7 +241,7 @@ class QrImageValidator
                             if (self::matchesFinderRatio($counts)) {
                                 $centerX = $x - $counts[4] - $counts[3] - ($counts[2] / 2.0);
                                 $moduleSize = array_sum($counts) / 7.0;
-                                if (self::verifyVerticalCross($gray, $h, (int) round($centerX), $y, $threshold, $moduleSize)) {
+                                if (self::verifyVerticalCross($gray, $h, (int) round($centerX), $y, $local, $globalThreshold, $moduleSize)) {
                                     $centers = self::mergeCenter($centers, $centerX, (float) $y, $moduleSize);
                                 }
                             }
@@ -181,7 +260,7 @@ class QrImageValidator
             if ($state === 4 && self::matchesFinderRatio($counts)) {
                 $centerX = $w - $counts[4] - $counts[3] - ($counts[2] / 2.0);
                 $moduleSize = array_sum($counts) / 7.0;
-                if (self::verifyVerticalCross($gray, $h, (int) round($centerX), $y, $threshold, $moduleSize)) {
+                if (self::verifyVerticalCross($gray, $h, (int) round($centerX), $y, $local, $globalThreshold, $moduleSize)) {
                     $centers = self::mergeCenter($centers, $centerX, (float) $y, $moduleSize);
                 }
             }
@@ -201,7 +280,7 @@ class QrImageValidator
         }
 
         $module = $total / 7.0;
-        $maxVar = $module * 0.48;
+        $maxVar = $module * 0.55;
 
         return abs($module - $counts[0]) < $maxVar
             && abs($module - $counts[1]) < $maxVar
@@ -212,38 +291,52 @@ class QrImageValidator
 
     /**
      * @param  array<int, array<int, int>>  $gray
+     * @param  array{block: int, cols: int, rows: int, map: array<int, array<int, int>>}|null  $local
      */
-    private static function verifyVerticalCross(array $gray, int $h, int $cx, int $cy, int $threshold, float $module): bool
+    private static function verifyVerticalCross(array $gray, int $h, int $cx, int $cy, ?array $local, ?int $globalThreshold, float $module): bool
     {
-        if ($cx < 0 || ! isset($gray[$cy][$cx]) || $gray[$cy][$cx] > $threshold) {
+        if ($cx < 0 || ! isset($gray[$cy][$cx])) {
+            return false;
+        }
+
+        $block = $local['block'] ?? 16;
+        $map = $local['map'] ?? [];
+        $bx = intdiv($cx, $block);
+        $isDarkAt = static function (int $y) use ($gray, $cx, $local, $map, $block, $bx, $globalThreshold): bool {
+            $th = $local !== null ? ($map[intdiv($y, $block)][$bx] ?? 128) : ($globalThreshold ?? 128);
+
+            return $gray[$y][$cx] <= $th;
+        };
+
+        if (! $isDarkAt($cy)) {
             return false;
         }
 
         $counts = [0, 0, 0, 0, 0];
         $i = $cy;
-        while ($i >= 0 && $gray[$i][$cx] <= $threshold) {
+        while ($i >= 0 && $isDarkAt($i)) {
             $counts[2]++;
             $i--;
         }
-        while ($i >= 0 && $gray[$i][$cx] > $threshold) {
+        while ($i >= 0 && ! $isDarkAt($i)) {
             $counts[1]++;
             $i--;
         }
-        while ($i >= 0 && $gray[$i][$cx] <= $threshold) {
+        while ($i >= 0 && $isDarkAt($i)) {
             $counts[0]++;
             $i--;
         }
 
         $i = $cy + 1;
-        while ($i < $h && $gray[$i][$cx] <= $threshold) {
+        while ($i < $h && $isDarkAt($i)) {
             $counts[2]++;
             $i++;
         }
-        while ($i < $h && $gray[$i][$cx] > $threshold) {
+        while ($i < $h && ! $isDarkAt($i)) {
             $counts[3]++;
             $i++;
         }
-        while ($i < $h && $gray[$i][$cx] <= $threshold) {
+        while ($i < $h && $isDarkAt($i)) {
             $counts[4]++;
             $i++;
         }
@@ -258,7 +351,7 @@ class QrImageValidator
 
         $vModule = array_sum($counts) / 7.0;
 
-        return abs($vModule - $module) <= max(2.0, $module * 0.45);
+        return abs($vModule - $module) <= max(2.5, $module * 0.5);
     }
 
     /**
@@ -300,7 +393,7 @@ class QrImageValidator
                 for ($k = $j + 1; $k < $n; $k++) {
                     $mods = [$centers[$i]['module'], $centers[$j]['module'], $centers[$k]['module']];
                     $minMod = min($mods);
-                    if ($minMod <= 0 || (max($mods) / $minMod) > 1.55) {
+                    if ($minMod <= 0 || (max($mods) / $minMod) > 1.6) {
                         continue;
                     }
 
