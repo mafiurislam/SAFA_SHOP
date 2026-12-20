@@ -61,20 +61,6 @@
                             <input type="text" name="delivery_pincode" value="{{ old('delivery_pincode', $user->pincode ?: '713409') }}" class="form-control">
                         </div>
                     </div>
-
-                    <div class="row g-3 mt-1">
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Delivery Mode</label>
-                            <select name="delivery_type" class="form-select">
-                                <option value="delivery" {{ $deliveryType === 'delivery' ? 'selected' : '' }}>Home Delivery</option>
-                                <option value="pickup" {{ $deliveryType === 'pickup' ? 'selected' : '' }}>Store Pickup</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Order Notes (Optional)</label>
-                            <input type="text" name="notes" class="form-control" placeholder="Any delivery instructions...">
-                        </div>
-                    </div>
                 </div>
 
                 <div class="bg-white border rounded-3 p-4 shadow-sm">

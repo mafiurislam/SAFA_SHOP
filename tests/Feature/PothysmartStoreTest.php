@@ -164,7 +164,9 @@ class PothysmartStoreTest extends TestCase
             ->assertOk()
             ->assertSee('Cash on Delivery')
             ->assertSee($user->address)
-            ->assertSee($user->phone);
+            ->assertSee($user->phone)
+            ->assertDontSee('Delivery Mode')
+            ->assertDontSee('Order Notes');
 
         // Place order without re-entering name/phone/address (auto-filled from registration profile)
         $orderRes = $this->post('/checkout/place-order', [
