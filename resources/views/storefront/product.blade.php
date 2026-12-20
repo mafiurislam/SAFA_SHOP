@@ -84,7 +84,7 @@
 
             <div class="d-flex justify-content-between align-items-center mb-3 pb-2">
                 <span class="fw-medium fs-6" id="pmPdpVariantLabel">{{ $defaultVariant->label }}</span>
-                <div style="min-width:110px;" data-cart-control data-variant-id="{{ $defaultVariant->id }}" data-add-label="Add">
+                <div style="min-width:135px;" data-cart-control data-variant-id="{{ $defaultVariant->id }}" data-add-label="Add to Cart">
                     @if($qtyInCart > 0)
                         <div class="pm-qty-stepper">
                             <button type="button" data-cart-dec="{{ $defaultVariant->id }}">−</button>
@@ -92,7 +92,7 @@
                             <button type="button" data-cart-inc="{{ $defaultVariant->id }}">+</button>
                         </div>
                     @else
-                        <button type="button" class="pm-add-btn px-4" data-cart-add="{{ $defaultVariant->id }}">Add</button>
+                        <button type="button" class="pm-add-btn px-4" data-cart-add="{{ $defaultVariant->id }}">Add to Cart</button>
                     @endif
                 </div>
             </div>
@@ -201,7 +201,7 @@
                 const qty = (window.PM_CART?.variant_quantities || {})[vid] || 0;
                 wrap.innerHTML = qty > 0
                     ? `<div class="pm-qty-stepper"><button type="button" data-cart-dec="${vid}">−</button><span>${qty}</span><button type="button" data-cart-inc="${vid}">+</button></div>`
-                    : `<button type="button" class="pm-add-btn px-4" data-cart-add="${vid}">Add</button>`;
+                    : `<button type="button" class="pm-add-btn px-4" data-cart-add="${vid}">Add to Cart</button>`;
             }
         });
     });

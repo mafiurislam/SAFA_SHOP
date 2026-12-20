@@ -55,7 +55,8 @@ class PothysmartStoreTest extends TestCase
         $this->get('/pn/wow-onion-hairfall-hair-oil/pid/3879502')
             ->assertOk()
             ->assertSee('wow onion hairfall hair oil')
-            ->assertSee('266.05');
+            ->assertSee('266.05')
+            ->assertSee('Add to Cart');
 
         $this->get('/home_')
             ->assertOk()
