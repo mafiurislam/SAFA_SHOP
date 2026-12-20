@@ -17,8 +17,7 @@
                         <option value="promo_1">Promo Banner #1 (After Shop By Category)</option>
                         <option value="promo_2">Promo Banner #2 (After Brands)</option>
                         <option value="promo_3">Promo Banner #3 (After Quench Your Thirst)</option>
-                        <option value="promo_4">Promo Banner #4 (After Daily Essentials)</option>
-                        <option value="promo_5">Promo Banner #5 (After Explore New)</option>
+                        <option value="promo_5">Promo Banner #4 (After Daily Essentials)</option>
                     </select>
                 </div>
                 <div class="mb-2">

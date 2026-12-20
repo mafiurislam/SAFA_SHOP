@@ -31,7 +31,9 @@ class PothysmartStoreTest extends TestCase
         $home->assertSee('Brands You Love');
         $home->assertSee('Quench Your Thirst');
         $home->assertSee('Your Daily Essentials');
-        $home->assertSee('Explore New Categories');
+        $home->assertDontSee('Explore New Categories');
+        $home->assertDontSee('As pure as an Angel');
+        $home->assertDontSee('f50dd7717c50.jpg');
         $home->assertSee('Dairy Delights For You');
         $home->assertDontSee('/admin/login');
         $home->assertDontSee('/admin/admin');

@@ -210,58 +210,7 @@
     </section>
     @endif
 
-    {{-- 10. Promo Banner #4 --}}
-    @if(isset($promoBanners['promo_4']))
-    <section class="my-4">
-        <a href="{{ $promoBanners['promo_4']->link_url ?: route('deals') }}" class="pm-promo-banner">
-            <img src="{{ $promoBanners['promo_4']->image }}" alt="{{ $promoBanners['promo_4']->title }}">
-        </a>
-    </section>
-    @endif
-
-    {{-- 11. Explore New Categories (Tabbed Category Strip) --}}
-    @if(($homeSections['explore_new']->is_active ?? true) && $exploreTabs->isNotEmpty())
-    <section class="my-5">
-        <h1 class="pm-section-title">{{ $homeSections['explore_new']->title ?? 'Explore New Categories' }}</h1>
-        <div class="pm-tab-nav">
-            @foreach($exploreTabs as $idx => $tab)
-                <button type="button"
-                        class="pm-tab-btn {{ $idx === 0 ? 'active' : '' }}"
-                        data-tab-group="explore"
-                        data-tab-target="explorePane{{ $tab->id }}">
-                    {{ $tab->name }}
-                </button>
-            @endforeach
-        </div>
-        <div class="pm-tab-content-panel">
-            @foreach($exploreTabs as $idx => $tab)
-                <div id="explorePane{{ $tab->id }}" class="{{ $idx === 0 ? '' : 'd-none' }}" data-tab-pane="explore">
-                    <div class="pm-carousel-wrap">
-                        <button type="button" class="pm-carousel-arrow pm-carousel-prev d-none d-md-flex" data-carousel-prev="exploreTrack{{ $tab->id }}">
-                            <span class="material-symbols-outlined">chevron_left</span>
-                        </button>
-                        <div class="pm-product-track" id="exploreTrack{{ $tab->id }}">
-                            @foreach($tab->tabProducts as $product)
-                                @include('storefront.partials.product-card', ['product' => $product, 'hideBadge' => true])
-                            @endforeach
-                        </div>
-                        <button type="button" class="pm-carousel-arrow pm-carousel-next d-none d-md-flex" data-carousel-next="exploreTrack{{ $tab->id }}">
-                            <span class="material-symbols-outlined">chevron_right</span>
-                        </button>
-                    </div>
-                    <div class="text-center mt-3">
-                        <a href="{{ route('category.show', ['slug' => $tab->parent?->slug ?? $tab->slug, 'catid' => $tab->parent_id ?? $tab->id, 'sub' => $tab->id]) }}" class="pm-show-all-btn">
-                            <span>Show All</span>
-                            <span class="material-symbols-outlined" style="font-size:18px;">north_east</span>
-                        </a>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </section>
-    @endif
-
-    {{-- 12. Promo Banner #5 --}}
+    {{-- 10. Promo Banner #5 --}}
     @if(isset($promoBanners['promo_5']))
     <section class="my-4">
         <a href="{{ $promoBanners['promo_5']->link_url ?: route('deals') }}" class="pm-promo-banner">

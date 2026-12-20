@@ -20,7 +20,7 @@ class StorefrontController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        $promoBanners = Banner::whereIn('placement', ['promo_1', 'promo_2', 'promo_3', 'promo_4', 'promo_5'])
+        $promoBanners = Banner::whereIn('placement', ['promo_1', 'promo_2', 'promo_3', 'promo_5'])
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->get()
@@ -92,24 +92,6 @@ class StorefrontController extends Controller
                 return $tab;
             });
 
-        $exploreTabs = Category::where('homepage_tab_group', 'explore_new')
-            ->where('is_active', true)
-            ->orderBy('sort_order')
-            ->get()
-            ->map(function (Category $tab) {
-                $tab->setRelation('tabProducts', Product::with(['variants', 'brand'])
-                    ->where('is_active', true)
-                    ->where(function ($q) use ($tab) {
-                        $q->where('subcategory_id', $tab->id)
-                            ->orWhere('category_id', $tab->id);
-                    })
-                    ->orderBy('sort_order')
-                    ->take(10)
-                    ->get());
-
-                return $tab;
-            });
-
         $homeSections = HomeSection::where('is_active', true)
             ->orderBy('sort_order')
             ->get()
@@ -124,7 +106,6 @@ class StorefrontController extends Controller
             'quenchProducts',
             'dairyProducts',
             'dailyTabs',
-            'exploreTabs',
             'homeSections'
         ));
     }
